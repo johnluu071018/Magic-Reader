@@ -65,9 +65,9 @@
         .swipe-slide {
             flex: 0 0 100%; width: 100%; min-width: 100%; height: 100%;
             scroll-snap-align: start; scroll-snap-stop: always; box-sizing: border-box;
-            overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 20px 36px;
+            overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 20px 44px;
         }
-        @media (min-width: 768px) { .swipe-slide { padding: 18px 44px 44px; } }
+        @media (min-width: 768px) { .swipe-slide { padding: 18px 44px 48px; } }
         .swipe-slide-combined { touch-action: pan-x pan-y; }
         .hud-top {
             transform: translateY(-115%); opacity: 0; pointer-events: none;
@@ -81,8 +81,8 @@
             padding-bottom: calc(12px + env(safe-area-inset-bottom));
         }
         .hud-bottom.hud-open { transform: translateY(0); opacity: 1; pointer-events: auto; }
-        .reader-fullscreen-vertical { min-height: 100dvh; padding: calc(14px + env(safe-area-inset-top)) 20px calc(44px + env(safe-area-inset-bottom)); }
-        @media (min-width: 768px) { .reader-fullscreen-vertical { padding: calc(22px + env(safe-area-inset-top)) 44px calc(54px + env(safe-area-inset-bottom)); } }
+        .reader-fullscreen-vertical { min-height: 100dvh; padding: calc(14px + env(safe-area-inset-top)) 20px calc(52px + env(safe-area-inset-bottom)); }
+        @media (min-width: 768px) { .reader-fullscreen-vertical { padding: calc(22px + env(safe-area-inset-top)) 44px calc(56px + env(safe-area-inset-bottom)); } }
         .reader-fullscreen-swipe { height: 100dvh; padding-top: env(safe-area-inset-top); padding-bottom: calc(28px + env(safe-area-inset-bottom)); overflow: hidden; }
         ::selection { background-color: rgba(245,158,11,0.35); color: inherit; }
         @keyframes popIn { 0% { opacity: 0; transform: translateY(10px) scale(0.97); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
@@ -131,10 +131,7 @@
             </div>
             <div class="flex items-center justify-between gap-2">
                 <button onclick="prevUnit()" id="prevUnitBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl subtle-bg font-bold text-xs sm:text-sm disabled:opacity-40">← <span id="prevUnitLabel">Trước</span></button>
-                <div class="flex items-center gap-1.5 text-xs font-bold min-w-0">
-                    <select id="unitSelect" onchange="goToUnit(parseInt(this.value))" class="subtle-bg border rounded-xl px-2.5 py-2 font-bold text-center max-w-[155px] sm:max-w-[240px] truncate" style="border-color:var(--border-color);"><option value="0">1</option></select>
-                    <span class="text-muted shrink-0">/ <span id="totalUnitsLabel">1</span></span>
-                </div>
+                <button onclick="toggleTocDrawer(true)" class="px-3 py-2 rounded-xl subtle-bg border text-xs font-bold truncate max-w-[170px]" style="border-color:var(--border-color);" id="bottomCenterStatus">Chương 1 / 3</button>
                 <button onclick="nextUnit()" id="nextUnitBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs sm:text-sm disabled:opacity-40"><span id="nextUnitLabel">Sau</span> →</button>
             </div>
         </div>
@@ -145,7 +142,7 @@
         <div id="bookLoadingState" class="hidden min-h-[78dvh] flex flex-col items-center justify-center text-center px-6">
             <div class="w-12 h-12 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin mb-4"></div>
             <p id="bookLoadingText" class="font-bold text-base">Đang mở sách...</p>
-            <p id="bookLoadingDetail" class="text-xs text-muted mt-1">Đang xử lý tiết kiệm RAM...</p>
+            <p id="bookLoadingDetail" class="text-xs text-muted mt-1">Đang đọc theo luồng tiết kiệm RAM...</p>
             <div class="w-full max-w-xs mt-4">
                 <div class="w-full h-2.5 rounded-full subtle-bg overflow-hidden">
                     <div id="bookLoadingBar" class="h-full bg-amber-500 rounded-full transition-all duration-150" style="width:5%;"></div>
@@ -159,8 +156,8 @@
 
     <!-- ULTRA-THIN STATUS STRIP -->
     <div id="miniStatusBar" onclick="toggleHud()" class="fixed bottom-0 left-0 right-0 z-20 px-4 py-1 flex items-center justify-between text-[11px] text-muted select-none cursor-pointer" style="background-color:var(--bg-page); padding-bottom:max(4px, env(safe-area-inset-bottom));">
-        <span id="miniStatusChapter" class="truncate max-w-[68%] opacity-75">Chapter 1</span>
-        <span id="miniStatusProgress" class="shrink-0 font-semibold opacity-75">1 / 3</span>
+        <span id="miniStatusChapter" class="truncate max-w-[65%] opacity-75">Chapter 1</span>
+        <span id="miniStatusProgress" class="shrink-0 font-semibold opacity-75">Chương 1 / 3</span>
     </div>
 
     <!-- FLOATING AUDIO PILL -->
@@ -170,7 +167,7 @@
         <button onclick="stopAudio(true)" class="text-red-500 px-1" title="Dừng">⏹</button>
     </div>
 
-    <!-- SETTINGS MODAL (CENTERED FLEX) -->
+    <!-- SETTINGS MODAL -->
     <div id="settingsOverlay" onclick="if(event.target===this)toggleSettingsPanel(false)" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-3 sm:p-4">
         <div class="w-full max-w-md surface-card border rounded-3xl shadow-2xl p-4 sm:p-5 max-h-[86dvh] overflow-y-auto animate-pop">
             <div class="flex items-center justify-between mb-3.5 pb-2.5 border-b" style="border-color:var(--border-color);">
@@ -288,7 +285,7 @@
         <button onclick="lookupSelectedPhrase()" class="pointer-events-auto flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-sm shadow-xl border-2 border-white/30 active:scale-95 animate-pop">✨ Tra cụm từ / câu này</button>
     </div>
 
-    <!-- MỤC LỤC DRAWER -->
+    <!-- MỤC LỤC DRAWER (SUPPORT 6,000+ CHAPTERS + QUICK JUMP) -->
     <div id="tocBackdrop" onclick="toggleTocDrawer(false)" class="hidden fixed inset-0 bg-black/40 z-40"></div>
     <aside id="tocDrawer" class="fixed top-0 left-0 bottom-0 z-50 w-[88vw] max-w-md surface-card border-r shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col" style="padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);">
         <div class="p-4 border-b flex items-center justify-between gap-2" style="border-color:var(--border-color);">
@@ -298,8 +295,12 @@
             </div>
             <button onclick="toggleTocDrawer(false)" class="p-2 rounded-xl subtle-bg text-muted">✕</button>
         </div>
-        <div class="px-4 pt-3 pb-2 border-b" style="border-color:var(--border-color);">
+        <div class="px-4 py-2.5 border-b space-y-2" style="border-color:var(--border-color);">
             <input id="tocSearchInput" type="text" oninput="renderTocList(this.value)" placeholder="🔍 Tìm tên hoặc số chương..." class="w-full px-3.5 py-2 rounded-xl subtle-bg border text-sm" style="border-color:var(--border-color);">
+            <div class="flex items-center gap-2">
+                <input id="tocJumpInput" type="number" min="1" placeholder="Nhập số chương (vd: 500)" class="flex-1 px-3 py-1.5 rounded-xl subtle-bg border text-xs" style="border-color:var(--border-color);">
+                <button type="button" onclick="quickJumpChapterInput()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 text-white font-bold text-xs active:scale-95">Đi tới</button>
+            </div>
         </div>
         <div id="tocList" class="flex-1 overflow-y-auto p-3.5 space-y-2"></div>
     </aside>
@@ -364,10 +365,9 @@
                 <label for="fileInput" class="block cursor-pointer border-2 border-dashed border-amber-500/60 hover:border-amber-500 rounded-2xl p-5 text-center">
                     <div class="text-3xl mb-1.5">📂</div>
                     <p class="font-bold text-sm sm:text-base">Chọn tệp sách từ iPhone / iPad</p>
-                    <p class="text-xs text-muted mt-1">Đọc trực tiếp: <strong>.EPUB, .MOBI, .PRC, .PDF, .DOCX, .TXT</strong></p>
-                    <p class="text-[11px] text-muted mt-0.5">(Khuyên dùng bản chữ nhẹ dưới 40MB để không tràn RAM iOS)</p>
+                    <p class="text-xs text-muted mt-1">Hỗ trợ: <strong>.MOBI, .PRC, .EPUB, .PDF, .DOCX, .TXT</strong></p>
+                    <p class="text-[11px] text-muted mt-0.5">Hỗ trợ truyện dài dung lượng lớn (tới 150 MB) bằng bộ đọc tiết kiệm RAM</p>
                     <span class="inline-block mt-2.5 px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs shadow-sm">Chọn tệp sách</span>
-                    <!-- KHÔNG đặt accept="..." để iOS hiển thị đầy đủ cả file .MOBI và .PRC -->
                     <input type="file" id="fileInput" class="hidden" onchange="handleFileUpload(event)">
                 </label>
             </div>
@@ -414,30 +414,41 @@
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
 
-        // ==================== INDEXEDDB STORAGE (COMPACT: SAVES CHAPTERS ONLY) ====================
-        const DB_NAME = 'MagicReaderBooksDB', DB_VERSION = 1, BOOK_STORE = 'books';
+        // ==================== INDEXEDDB v2 (CHUNKED CHAPTER STORAGE FOR HUGE BOOKS) ====================
+        const DB_NAME = 'MagicReaderBooksDB', DB_VERSION = 2, BOOK_STORE = 'books', CHUNK_STORE = 'chunks';
+        const CHUNK_SIZE = 10;
+
         function openBooksDB() {
             return new Promise((res, rej) => {
                 if (!('indexedDB' in window)) return rej(new Error('No IDB'));
                 const req = indexedDB.open(DB_NAME, DB_VERSION);
                 req.onupgradeneeded = e => {
-                    if (!e.target.result.objectStoreNames.contains(BOOK_STORE))
-                        e.target.result.createObjectStore(BOOK_STORE, { keyPath: 'id' });
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(BOOK_STORE)) db.createObjectStore(BOOK_STORE, { keyPath: 'id' });
+                    if (!db.objectStoreNames.contains(CHUNK_STORE)) db.createObjectStore(CHUNK_STORE, { keyPath: 'key' });
                 };
                 req.onsuccess = () => res(req.result);
                 req.onerror = () => rej(req.error);
             });
         }
-        async function saveBookToDB(rec) {
+        async function dbPut(storeName, obj) {
+            const db = await openBooksDB();
+            return new Promise((res, rej) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                tx.objectStore(storeName).put(obj);
+                tx.oncomplete = () => res(true);
+                tx.onerror = () => rej(tx.error);
+            });
+        }
+        async function dbGet(storeName, key) {
             try {
                 const db = await openBooksDB();
                 return new Promise((res, rej) => {
-                    const tx = db.transaction(BOOK_STORE, 'readwrite');
-                    tx.objectStore(BOOK_STORE).put(rec);
-                    tx.oncomplete = () => res(true);
-                    tx.onerror = () => rej(tx.error);
+                    const req = db.transaction(storeName, 'readonly').objectStore(storeName).get(key);
+                    req.onsuccess = () => res(req.result || null);
+                    req.onerror = () => rej(req.error);
                 });
-            } catch (e) { return false; }
+            } catch (e) { return null; }
         }
         async function getAllBooksFromDB() {
             try {
@@ -449,26 +460,20 @@
                 });
             } catch (e) { return []; }
         }
-        async function getBookFromDB(id) {
+        async function deleteBookFullyFromDB(book) {
             try {
                 const db = await openBooksDB();
-                return new Promise((res, rej) => {
-                    const req = db.transaction(BOOK_STORE, 'readonly').objectStore(BOOK_STORE).get(id);
-                    req.onsuccess = () => res(req.result || null);
-                    req.onerror = () => rej(req.error);
-                });
-            } catch (e) { return null; }
-        }
-        async function deleteBookFromDB(id) {
-            try {
-                const db = await openBooksDB();
-                return new Promise((res, rej) => {
-                    const tx = db.transaction(BOOK_STORE, 'readwrite');
-                    tx.objectStore(BOOK_STORE).delete(id);
+                await new Promise((res, rej) => {
+                    const tx = db.transaction([BOOK_STORE, CHUNK_STORE], 'readwrite');
+                    tx.objectStore(BOOK_STORE).delete(book.id);
+                    if (book.isChunked && book.totalChunks) {
+                        const cs = tx.objectStore(CHUNK_STORE);
+                        for (let i = 0; i < book.totalChunks; i++) cs.delete(`${book.id}::${i}`);
+                    }
                     tx.oncomplete = () => res(true);
                     tx.onerror = () => rej(tx.error);
                 });
-            } catch (e) { return false; }
+            } catch (e) {}
         }
 
         // ==================== SAMPLE STORIES ====================
@@ -508,16 +513,21 @@
         const POS_LABELS = { noun:'Danh từ (Noun)', verb:'Động từ (Verb)', adjective:'Tính từ (Adj)', adverb:'Trạng từ (Adv)', pronoun:'Đại từ', preposition:'Giới từ', conjunction:'Liên từ', interjection:'Thán từ' };
         const SCROLL_INFO = {
             vertical: { badge:'↕️ Cuộn dọc', help:'Kéo xuống dưới để đọc liền mạch hết một chương.' },
-            horizontal: { badge:'↔️ Cuộn ngang', help:'Vuốt ngang sang trái / phải để lật từng trang sách.' },
+            horizontal: { badge:'↔️ Cuộn ngang', help:'Vuốt ngang sang trái / phải để lật từng trang trong chương.' },
             combined: { badge:'🔀 Kết hợp', help:'Vừa kéo dọc đọc hết chương, vừa vuốt ngang sang chương khác.' }
         };
 
         const state = {
-            book: null, savedBooks: [], hudVisible: false,
+            book: null, // { id, title, source, isUploaded, isChunked, totalChunks, chapterMeta:[{title}], chapters?(legacy) }
+            curChapterParagraphs: [],
+            curChapterPages: [], // [{ paragraphs, chapterParaIndices }]
+            chapterCache: new Map(), // LRU max 8 chapters
+            savedBooks: [], hudVisible: false,
             scrollMode: localStorage.getItem('mr_scrollMode') || 'vertical',
             audioScope: localStorage.getItem('mr_audioScope') || 'page',
             audioEngine: localStorage.getItem('mr_audioEngine') || 'bg',
-            currentPage: 0, currentChapter: 0,
+            currentChapter: 0,
+            currentPage: 0, // page index inside currentChapter
             readRate: parseFloat(localStorage.getItem('mr_readRate')) || 0.85,
             readAccent: localStorage.getItem('mr_readAccent') || 'en-US',
             langMode: localStorage.getItem('mr_langMode') || 'both',
@@ -528,14 +538,14 @@
             vocab: JSON.parse(localStorage.getItem('mr_vocab_v1') || '[]'),
             progressMap: JSON.parse(localStorage.getItem('mr_progress_v1') || '{}'),
             cache: new Map(), currentLookup: null, selectedPhraseText: '', selectedPhraseContext: '',
-            activeWordEl: null, lastSelectKey: ''
+            activeWordEl: null
         };
 
         const audioState = { isPlaying: false, isPaused: false, activeEngine: 'bg', queue: [], index: 0, sessionId: 0, urlAttempt: 0 };
         let hudPressTimer = null, hudLongPressTriggered = false, pressStartX = 0, pressStartY = 0;
         let isProgrammaticScroll = false, trackScrollTimer = null, loadAbortFlag = false, pendingLargeFile = null;
 
-        // ==================== INIT & CRASH RECOVERY DETECTION ====================
+        // ==================== INIT ====================
         window.onload = async function() {
             applyTheme(state.theme); applyLangModeUI(); applyTypography();
             applyAudioControlsUI(); applyScrollModeUI(); renderVocabList();
@@ -549,16 +559,14 @@
             document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveBookProgress(); });
             window.addEventListener('pagehide', () => saveBookProgress());
 
-            // Kiểm tra xem lần trước iOS có tự khởi động lại app do nạp tệp quá nặng không
             const crashedUpload = localStorage.getItem('mr_pendingUpload');
             if (crashedUpload) {
                 localStorage.removeItem('mr_pendingUpload');
                 try {
                     const info = JSON.parse(crashedUpload);
                     showAlertModal(
-                        '⚠️ Tệp trước đó vượt quá RAM của iPhone/iPad',
-                        `<p>Tệp <strong>${escapeAttr(info.name)}</strong> (${info.sizeMB} MB) quá nặng nên iOS đã tự khởi động lại ứng dụng để bảo vệ bộ nhớ.</p>
-                         <p><strong>Cách khắc phục:</strong> Hãy dùng bản <strong>.EPUB</strong>, <strong>.MOBI</strong> hoặc nén PDF xuống dưới <strong>30–40 MB</strong> (nếu là PDF chụp ảnh trang sách thì cần bản có lớp chữ văn bản).</p>`,
+                        '⚠️ Tệp trước đó gặp giới hạn bộ nhớ iOS',
+                        `<p>Tệp <strong>${escapeAttr(info.name)}</strong> (${info.sizeMB} MB) khiến iOS khởi động lại trình duyệt. Bạn hãy thử mở lại bằng bộ đọc tiết kiệm RAM mới vừa cập nhật nhé!</p>`,
                         [{ label: 'Đã hiểu', primary: true, onClick: closeAlertModal }]
                     );
                 } catch (e) {}
@@ -569,20 +577,20 @@
             let restored = false;
             if (lastId) {
                 const match = state.savedBooks.find(b => b.id === lastId);
-                if (match) { openSavedBookObject(match, false); restored = true; }
+                if (match) { await openSavedBookObject(match, false); restored = true; }
                 else {
                     const sIdx = SAMPLE_STORIES.findIndex(s => s.id === lastId);
-                    if (sIdx >= 0) { loadSampleStory(sIdx, false); restored = true; }
+                    if (sIdx >= 0) { await loadSampleStory(sIdx, false); restored = true; }
                 }
             }
             if (!restored) {
-                if (state.savedBooks.length > 0) openSavedBookObject(state.savedBooks[0], false);
-                else loadSampleStory(0, false);
+                if (state.savedBooks.length > 0) await openSavedBookObject(state.savedBooks[0], false);
+                else await loadSampleStory(0, false);
             }
-            if (!crashedUpload) setTimeout(() => showToast('💡 Nhấn giữ màn hình để mở thanh công cụ • Chạm vào từ để tra nghĩa', 3500), 600);
+            if (!crashedUpload) setTimeout(() => showToast('💡 Nhấn giữ màn hình để mở thanh công cụ • Chạm từ để tra nghĩa', 3400), 600);
         };
 
-        // ==================== ALERT MODAL ====================
+        // ==================== ALERT & HUD ====================
         function showAlertModal(title, htmlBody, buttons) {
             document.getElementById('alertTitle').textContent = title;
             document.getElementById('alertBody').innerHTML = htmlBody;
@@ -590,8 +598,7 @@
             actions.innerHTML = '';
             (buttons || [{ label: 'Đóng', primary: true, onClick: closeAlertModal }]).forEach(b => {
                 const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.textContent = b.label;
+                btn.type = 'button'; btn.textContent = b.label;
                 btn.className = b.primary
                     ? 'px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs sm:text-sm active:scale-95'
                     : 'px-4 py-2 rounded-xl subtle-bg border font-bold text-xs sm:text-sm active:scale-95';
@@ -603,7 +610,6 @@
         }
         function closeAlertModal() { document.getElementById('alertOverlay').classList.add('hidden'); }
 
-        // ==================== HUD & BOOK STRUCTURE ====================
         function setHudVisible(v) {
             state.hudVisible = v;
             document.getElementById('hudTopBar').classList.toggle('hud-open', v);
@@ -612,90 +618,103 @@
         }
         function toggleHud() { setHudVisible(!state.hudVisible); }
 
-        function buildBookData(id, title, source, chapters, isUploaded = false) {
-            const cleanChapters = chapters
-                .map((ch, idx) => ({ title: (ch.title || `Chương ${idx + 1}`).trim(), paragraphs: (ch.paragraphs || []).map(p => p.replace(/\s+/g, ' ').trim()).filter(Boolean) }))
-                .filter(ch => ch.paragraphs.length > 0);
-            if (!cleanChapters.length) throw new Error('Không tìm thấy nội dung chữ trong tệp này.');
+        // ==================== ON-DEMAND CHAPTER LOADER (ZERO RAM BLOAT) ====================
+        function getTotalChapters() { return state.book?.chapterMeta?.length || 0; }
 
-            const pages = [];
-            cleanChapters.forEach((ch, chIdx) => {
-                const startPageIndex = pages.length;
-                const chPages = paginateParagraphs(ch.paragraphs, 195);
-                let cPara = 0;
-                chPages.forEach((pageParas, localIdx) => {
-                    pages.push({
-                        chapterIndex: chIdx, chapterTitle: ch.title,
-                        pageInChapter: localIdx + 1, chapterPageCount: chPages.length,
-                        paragraphs: pageParas, chapterParaIndices: pageParas.map(() => cPara++)
-                    });
-                });
-                ch.startPageIndex = startPageIndex;
-                ch.pageCount = chPages.length;
-            });
-            return { id, title, source, isUploaded, chapters: cleanChapters, pages };
+        async function getChapterParagraphs(book, chIdx) {
+            if (!book || chIdx < 0 || chIdx >= book.chapterMeta.length) return [];
+            const cacheKey = `${book.id}::${chIdx}`;
+            if (state.chapterCache.has(cacheKey)) return state.chapterCache.get(cacheKey);
+
+            let paras = [];
+            if (book.isChunked) {
+                const chunkIdx = Math.floor(chIdx / CHUNK_SIZE);
+                const chunkObj = await dbGet(CHUNK_STORE, `${book.id}::${chunkIdx}`);
+                const localIdx = chIdx % CHUNK_SIZE;
+                paras = chunkObj?.chapters?.[localIdx]?.paragraphs || [];
+            } else {
+                paras = book.chapters?.[chIdx]?.paragraphs || [];
+            }
+
+            if (state.chapterCache.size >= 8) {
+                const firstKey = state.chapterCache.keys().next().value;
+                state.chapterCache.delete(firstKey);
+            }
+            state.chapterCache.set(cacheKey, paras);
+            return paras;
         }
 
-        function detectChaptersFromParagraphs(paragraphs) {
-            const chRe = /^(chapter|ch\.|part|book|prologue|epilogue|chương|quyển|phần|hồi|tập)\b/i;
-            const romanRe = /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)[\.\:\-\s]+.{1,70}$/;
-            const chapters = [];
-            let curTitle = 'Chương 1', curParas = [], found = 0;
-            for (const p of paragraphs) {
-                const t = p.trim();
-                if (t.length <= 115 && (chRe.test(t) || romanRe.test(t))) {
-                    found++;
-                    if (curParas.length) { chapters.push({ title: curTitle, paragraphs: curParas }); curParas = []; }
-                    curTitle = t;
-                } else curParas.push(t);
+        function paginateChapter(paragraphs, wordsPerPage = 195) {
+            const pages = []; let cur = [], indices = [], wc = 0;
+            for (let i = 0; i < paragraphs.length; i++) {
+                const p = paragraphs[i], w = p.split(/\s+/).length;
+                if (wc + w > wordsPerPage && cur.length) {
+                    pages.push({ paragraphs: cur, chapterParaIndices: indices });
+                    cur = [p]; indices = [i]; wc = w;
+                } else {
+                    cur.push(p); indices.push(i); wc += w;
+                }
             }
-            if (curParas.length) chapters.push({ title: curTitle, paragraphs: curParas });
-            if (found >= 1 && chapters.length >= 1) return chapters;
-
-            const grouped = [], chunk = 15;
-            for (let i = 0; i < paragraphs.length; i += chunk) {
-                grouped.push({ title: `Chương ${Math.floor(i / chunk) + 1}`, paragraphs: paragraphs.slice(i, i + chunk) });
-            }
-            return grouped;
+            if (cur.length) pages.push({ paragraphs: cur, chapterParaIndices: indices });
+            return pages.length ? pages : [{ paragraphs: ['(Chương trống)'], chapterParaIndices: [0] }];
         }
 
-        function loadSampleStory(idx, notify = true) {
+        async function loadSampleStory(idx, notify = true) {
             stopAudio(false);
             const s = SAMPLE_STORIES[idx];
-            state.book = buildBookData(s.id, s.title, s.source, s.chapters, false);
-            state.lastSelectKey = '';
+            state.chapterCache.clear();
+            state.book = {
+                id: s.id, title: s.title, source: s.source, isUploaded: false, isChunked: false,
+                chapterMeta: s.chapters.map(c => ({ title: c.title })),
+                chapters: s.chapters
+            };
             localStorage.setItem('mr_lastBookId', state.book.id);
-            restoreBookProgress(); renderBookView(); closeLibraryModal(); setHudVisible(false);
+            restoreBookProgress();
+            await renderBookView();
+            closeLibraryModal(); setHudVisible(false);
             if (notify) showToast(`Đã mở: ${s.title}`);
         }
 
-        function openSavedBookObject(rec, notify = true) {
+        async function openSavedBookObject(rec, notify = true) {
             stopAudio(false);
-            state.book = buildBookData(rec.id, rec.title, rec.source, rec.chapters, true);
-            state.lastSelectKey = '';
+            state.chapterCache.clear();
+            const meta = rec.isChunked
+                ? (rec.chapterMeta || [])
+                : (rec.chapters || []).map((c, i) => ({ title: c.title || `Chương ${i + 1}` }));
+
+            state.book = {
+                id: rec.id, title: rec.title, source: rec.source, isUploaded: true,
+                isChunked: !!rec.isChunked, totalChunks: rec.totalChunks || 0,
+                chapterMeta: meta,
+                chapters: rec.isChunked ? null : rec.chapters
+            };
             localStorage.setItem('mr_lastBookId', state.book.id);
             const prog = state.progressMap[state.book.id];
-            state.currentPage = Math.min(Math.max(0, prog?.page ?? rec.currentPage ?? 0), state.book.pages.length - 1);
-            state.currentChapter = Math.min(Math.max(0, prog?.chapter ?? rec.currentChapter ?? 0), state.book.chapters.length - 1);
-            saveBookProgress(); renderBookView(); closeLibraryModal(); setHudVisible(false);
+            state.currentChapter = Math.min(Math.max(0, prog?.chapter ?? rec.currentChapter ?? 0), Math.max(0, meta.length - 1));
+            state.currentPage = Math.max(0, prog?.localPage ?? 0);
+
+            saveBookProgress();
+            await renderBookView();
+            closeLibraryModal(); setHudVisible(false);
             if (notify) showToast(`Đang đọc tiếp: ${state.book.title}`);
         }
 
         async function openSavedBookById(id) {
-            const found = state.savedBooks.find(b => b.id === id) || await getBookFromDB(id);
-            if (found) openSavedBookObject(found, true);
+            const found = state.savedBooks.find(b => b.id === id) || await dbGet(BOOK_STORE, id);
+            if (found) await openSavedBookObject(found, true);
             else showToast('Không tìm thấy sách này.');
         }
 
         async function removeSavedBook(ev, id) {
             ev.stopPropagation();
-            await deleteBookFromDB(id);
+            const target = state.savedBooks.find(b => b.id === id) || { id };
+            await deleteBookFullyFromDB(target);
             state.savedBooks = state.savedBooks.filter(b => b.id !== id);
             delete state.progressMap[id];
             localStorage.setItem('mr_progress_v1', JSON.stringify(state.progressMap));
             if (state.book?.id === id) {
-                if (state.savedBooks.length) openSavedBookObject(state.savedBooks[0], false);
-                else loadSampleStory(0, false);
+                if (state.savedBooks.length) await openSavedBookObject(state.savedBooks[0], false);
+                else await loadSampleStory(0, false);
             }
             renderSavedBooksList(); showToast('Đã xóa sách khỏi lịch sử');
         }
@@ -703,38 +722,31 @@
         function saveBookProgress() {
             if (!state.book) return;
             localStorage.setItem('mr_lastBookId', state.book.id);
-            state.progressMap[state.book.id] = { page: state.currentPage, chapter: state.currentChapter, lastReadAt: Date.now() };
+            state.progressMap[state.book.id] = { chapter: state.currentChapter, localPage: state.currentPage, lastReadAt: Date.now() };
             localStorage.setItem('mr_progress_v1', JSON.stringify(state.progressMap));
             if (state.book.isUploaded) {
-                getBookFromDB(state.book.id).then(ex => {
+                dbGet(BOOK_STORE, state.book.id).then(ex => {
                     if (!ex) return;
-                    ex.currentPage = state.currentPage; ex.currentChapter = state.currentChapter; ex.lastReadAt = Date.now();
-                    saveBookToDB(ex);
+                    ex.currentChapter = state.currentChapter; ex.localPage = state.currentPage; ex.lastReadAt = Date.now();
+                    dbPut(BOOK_STORE, ex).catch(() => {});
                 }).catch(() => {});
             }
         }
 
         function restoreBookProgress() {
             const s = state.progressMap[state.book.id];
-            state.currentPage = s ? Math.min(s.page || 0, state.book.pages.length - 1) : 0;
-            state.currentChapter = s ? Math.min(s.chapter || 0, state.book.chapters.length - 1) : 0;
+            state.currentChapter = s ? Math.min(Math.max(0, s.chapter || 0), Math.max(0, getTotalChapters() - 1)) : 0;
+            state.currentPage = s ? Math.max(0, s.localPage || 0) : 0;
         }
-        function syncChapterFromPage() { const p = state.book?.pages[state.currentPage]; if (p) state.currentChapter = p.chapterIndex; }
-        function syncPageFromChapter() { const ch = state.book?.chapters[state.currentChapter]; if (ch) state.currentPage = ch.startPageIndex || 0; }
 
-        // ==================== SCROLL MODES & VIEWPORT ====================
-        function setScrollMode(mode) {
+        // ==================== SCROLL MODES & FAST VIEWPORT ====================
+        async function setScrollMode(mode) {
             if (state.scrollMode === mode) return;
             stopAudio(false);
-            const prev = state.scrollMode;
-            state.scrollMode = mode; state.lastSelectKey = '';
+            state.scrollMode = mode;
             localStorage.setItem('mr_scrollMode', mode);
-            if (state.book) {
-                if (prev === 'horizontal' && mode !== 'horizontal') syncChapterFromPage();
-                else if (mode === 'horizontal') syncPageFromChapter();
-                saveBookProgress();
-            }
-            applyScrollModeUI(); renderBookView();
+            applyScrollModeUI();
+            await renderBookView();
             showToast(`Chế độ đọc: ${SCROLL_INFO[mode].badge}`);
         }
         function applyScrollModeUI() {
@@ -746,244 +758,241 @@
             document.getElementById('scrollModeHelpText').textContent = info.help;
             document.getElementById('currentScrollModeBadge').textContent = info.badge;
         }
-        function isHorizontalPageMode() {
-            if (!state.book) return state.scrollMode === 'horizontal';
-            if (state.scrollMode === 'combined' && state.book.chapters.length === 1) return true;
-            return state.scrollMode === 'horizontal';
-        }
 
-        // Tách từ tiếng Anh chuẩn mà KHÔNG làm vỡ chữ tiếng Việt có dấu
+        function escapeAttr(str) {
+            return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
         function tokenizeParagraph(text) {
-            const safe = escapeAttr(text);
             try {
                 const sentences = text.match(/[^.!?]+[.!?]*["”']?/g) || [text];
                 return sentences.map(sentence => {
                     const safeSent = escapeAttr(sentence.trim());
-                    return sentence.replace(/(^|[^\p{L}])([A-Za-z]+(?:['’-][A-Za-z]+)*)(?=[^\p{L}]|$)/gu, (m, pre, word) => {
-                        return `${escapeAttr(pre)}<span class="word-token" data-word="${escapeAttr(word)}" data-sentence="${safeSent}">${escapeAttr(word)}</span>`;
-                    });
+                    return sentence.replace(/(^|[^\p{L}])([A-Za-z]+(?:['’-][A-Za-z]+)*)(?=[^\p{L}]|$)/gu, (m, pre, word) =>
+                        `${escapeAttr(pre)}<span class="word-token" data-word="${escapeAttr(word)}" data-sentence="${safeSent}">${escapeAttr(word)}</span>`
+                    );
                 }).join('');
-            } catch (e) {
-                return safe;
-            }
+            } catch (e) { return escapeAttr(text); }
         }
-        function escapeAttr(str) {
-            return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-        }
-
         function renderCleanParagraphsHtml(paragraphs, indices = null) {
             return paragraphs.map((p, i) => `<p class="para-block leading-relaxed" data-ch-para="${indices ? indices[i] : i}">${tokenizeParagraph(p)}</p>`).join('');
         }
 
-        function renderBookView() {
+        async function renderBookView() {
             if (!state.book) return;
+            const totalCh = getTotalChapters();
+            if (!totalCh) return;
+            state.currentChapter = Math.min(Math.max(0, state.currentChapter), totalCh - 1);
+
+            state.curChapterParagraphs = await getChapterParagraphs(state.book, state.currentChapter);
+            state.curChapterPages = paginateChapter(state.curChapterParagraphs, 195);
+            if (state.currentPage >= state.curChapterPages.length) state.currentPage = 0;
+
+            const chTitle = state.book.chapterMeta[state.currentChapter]?.title || `Chương ${state.currentChapter + 1}`;
             const viewport = document.getElementById('readerViewport');
             const container = document.getElementById('storyContent');
             container.innerHTML = '';
 
             if (state.scrollMode === 'vertical') {
                 viewport.className = 'w-full max-w-3xl mx-auto reader-fullscreen-vertical';
-                const ch = state.book.chapters[state.currentChapter];
-                container.innerHTML = `<h2 class="text-lg sm:text-xl font-bold text-amber-700 dark:text-amber-400 mb-4 pb-2 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(ch.title)}</h2>` + renderCleanParagraphsHtml(ch.paragraphs);
+                const nextBtn = state.currentChapter < totalCh - 1
+                    ? `<div class="mt-6 pt-4 border-t border-dashed flex justify-end" style="border-color:var(--border-color);"><button onclick="nextChapter()" class="px-4 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-xs sm:text-sm">Chương tiếp theo →</button></div>`
+                    : '';
+                container.innerHTML = `<h2 class="text-lg sm:text-xl font-bold text-amber-700 dark:text-amber-400 mb-4 pb-2 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(chTitle)}</h2>`
+                    + renderCleanParagraphsHtml(state.curChapterParagraphs) + nextBtn;
                 window.scrollTo({ top: 0, behavior: 'auto' });
-            } else {
+            } else if (state.scrollMode === 'horizontal') {
                 viewport.className = 'w-full max-w-3xl mx-auto reader-fullscreen-swipe';
-                const usePages = isHorizontalPageMode();
-                const total = usePages ? state.book.pages.length : state.book.chapters.length;
-                const slideClass = state.scrollMode === 'combined' ? 'swipe-slide swipe-slide-combined' : 'swipe-slide';
                 const track = document.createElement('div');
                 track.id = 'swipeTrack'; track.className = 'swipe-track';
-                const frag = document.createDocumentFragment();
-                for (let i = 0; i < total; i++) {
-                    const s = document.createElement('div');
-                    s.className = slideClass; s.setAttribute('data-slide-idx', i);
-                    frag.appendChild(s);
+                state.curChapterPages.forEach((pg, idx) => {
+                    const slide = document.createElement('div');
+                    slide.className = 'swipe-slide'; slide.dataset.slideIdx = idx;
+                    const h = idx === 0 ? `<h2 class="text-base sm:text-lg font-bold text-amber-700 dark:text-amber-400 mb-3 pb-1.5 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(chTitle)}</h2>` : '';
+                    const tail = (idx === state.curChapterPages.length - 1 && state.currentChapter < totalCh - 1)
+                        ? `<div class="mt-5 pt-3 border-t border-dashed flex justify-end" style="border-color:var(--border-color);"><button onclick="nextChapter()" class="px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs">Sang chương sau →</button></div>` : '';
+                    slide.innerHTML = h + renderCleanParagraphsHtml(pg.paragraphs, pg.chapterParaIndices) + tail;
+                    track.appendChild(slide);
+                });
+                container.appendChild(track);
+                attachHorizontalListener(track);
+                requestAnimationFrame(() => alignSwipeTrack(false));
+            } else {
+                // COMBINED MODE: Chỉ dựng tối đa 3 slide (Chương trước - Chương hiện tại - Chương sau) -> 0 lag kể cả 6,000 chương!
+                viewport.className = 'w-full max-w-3xl mx-auto reader-fullscreen-swipe';
+                const track = document.createElement('div');
+                track.id = 'swipeTrack'; track.className = 'swipe-track';
+                const indicesToBuild = [];
+                if (state.currentChapter > 0) indicesToBuild.push(state.currentChapter - 1);
+                indicesToBuild.push(state.currentChapter);
+                if (state.currentChapter < totalCh - 1) indicesToBuild.push(state.currentChapter + 1);
+
+                for (const cIdx of indicesToBuild) {
+                    const paras = cIdx === state.currentChapter ? state.curChapterParagraphs : await getChapterParagraphs(state.book, cIdx);
+                    const t = state.book.chapterMeta[cIdx]?.title || `Chương ${cIdx + 1}`;
+                    const slide = document.createElement('div');
+                    slide.className = 'swipe-slide swipe-slide-combined';
+                    slide.dataset.chIdx = cIdx;
+                    slide.innerHTML = `<h2 class="text-lg sm:text-xl font-bold text-amber-700 dark:text-amber-400 mb-4 pb-2 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(t)}</h2>` + renderCleanParagraphsHtml(paras);
+                    track.appendChild(slide);
                 }
-                track.appendChild(frag); container.appendChild(track);
-                const activeIdx = usePages ? state.currentPage : state.currentChapter;
-                hydrateSwipeWindow(track, activeIdx, usePages);
-                attachSwipeTrackListener(track, usePages);
+                container.appendChild(track);
+                attachCombinedListener(track, indicesToBuild);
                 requestAnimationFrame(() => alignSwipeTrack(false));
             }
             updateChromeUI();
-            renderTocList(document.getElementById('tocSearchInput')?.value || '');
         }
 
-        function hydrateSwipeWindow(track, centerIdx, usePages) {
-            if (!track || !state.book) return;
-            const total = usePages ? state.book.pages.length : state.book.chapters.length;
-            const start = Math.max(0, centerIdx - 1), end = Math.min(total - 1, centerIdx + 1);
-            // Giải phóng DOM các slide ở xa để tiết kiệm RAM trên sách rất dày
-            for (let i = 0; i < total; i++) {
-                const s = track.children[i];
-                if (!s) continue;
-                if (i < start - 1 || i > end + 1) {
-                    if (s.dataset.hydrated === '1') { s.innerHTML = ''; s.dataset.hydrated = '0'; }
-                }
-            }
-            for (let i = start; i <= end; i++) {
-                const slide = track.children[i];
-                if (!slide || slide.dataset.hydrated === '1') continue;
-                if (usePages) {
-                    const page = state.book.pages[i];
-                    const h = page.pageInChapter === 1 ? `<h2 class="text-base sm:text-lg font-bold text-amber-700 dark:text-amber-400 mb-3 pb-1.5 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(page.chapterTitle)}</h2>` : '';
-                    slide.innerHTML = h + renderCleanParagraphsHtml(page.paragraphs, page.chapterParaIndices);
-                } else {
-                    const ch = state.book.chapters[i];
-                    slide.innerHTML = `<h2 class="text-lg sm:text-xl font-bold text-amber-700 dark:text-amber-400 mb-4 pb-2 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(ch.title)}</h2>` + renderCleanParagraphsHtml(ch.paragraphs);
-                }
-                slide.dataset.hydrated = '1';
-            }
-        }
-
-        function attachSwipeTrackListener(track, usePages) {
+        function attachHorizontalListener(track) {
             track.addEventListener('scroll', () => {
                 if (isProgrammaticScroll) return;
                 clearTimeout(trackScrollTimer);
                 trackScrollTimer = setTimeout(() => {
                     const w = track.clientWidth; if (!w) return;
-                    const total = usePages ? state.book.pages.length : state.book.chapters.length;
-                    const clamped = Math.max(0, Math.min(total - 1, Math.round(track.scrollLeft / w)));
-                    if (usePages ? clamped !== state.currentPage : clamped !== state.currentChapter) {
-                        stopAudio(false);
-                        if (usePages) { state.currentPage = clamped; syncChapterFromPage(); }
-                        else { state.currentChapter = clamped; syncPageFromChapter(); }
-                        hydrateSwipeWindow(track, clamped, usePages);
-                        saveBookProgress(); updateChromeUI();
+                    const clamped = Math.max(0, Math.min(state.curChapterPages.length - 1, Math.round(track.scrollLeft / w)));
+                    if (clamped !== state.currentPage) {
+                        stopAudio(false); state.currentPage = clamped; saveBookProgress(); updateChromeUI();
                     }
                 }, 90);
             }, { passive: true });
         }
 
+        function attachCombinedListener(track, indices) {
+            track.addEventListener('scroll', () => {
+                if (isProgrammaticScroll) return;
+                clearTimeout(trackScrollTimer);
+                trackScrollTimer = setTimeout(async () => {
+                    const w = track.clientWidth; if (!w) return;
+                    const slidePos = Math.max(0, Math.min(indices.length - 1, Math.round(track.scrollLeft / w)));
+                    const targetCh = indices[slidePos];
+                    if (targetCh !== undefined && targetCh !== state.currentChapter) {
+                        stopAudio(false); state.currentChapter = targetCh; state.currentPage = 0;
+                        saveBookProgress(); await renderBookView();
+                    }
+                }, 110);
+            }, { passive: true });
+        }
+
         function alignSwipeTrack(smooth = true) {
             const track = document.getElementById('swipeTrack');
-            if (!track || !state.book) return;
-            const usePages = isHorizontalPageMode();
-            const target = usePages ? state.currentPage : state.currentChapter;
-            hydrateSwipeWindow(track, target, usePages);
+            if (!track) return;
+            let slidePos = 0;
+            if (state.scrollMode === 'horizontal') slidePos = state.currentPage;
+            else if (state.scrollMode === 'combined') slidePos = state.currentChapter > 0 ? 1 : 0;
+
             isProgrammaticScroll = true;
-            track.scrollTo({ left: target * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
-            setTimeout(() => { isProgrammaticScroll = false; }, smooth ? 380 : 60);
+            track.scrollTo({ left: slidePos * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+            setTimeout(() => { isProgrammaticScroll = false; }, smooth ? 350 : 60);
         }
 
         function updateChromeUI() {
             if (!state.book) return;
-            const usePages = isHorizontalPageMode();
-            const totalUnits = usePages ? state.book.pages.length : state.book.chapters.length;
-            const curIdx = usePages ? state.currentPage : state.currentChapter;
-            const chTitle = state.book.chapters[state.currentChapter]?.title || `Chương ${state.currentChapter + 1}`;
+            const totalCh = getTotalChapters();
+            const chTitle = state.book.chapterMeta[state.currentChapter]?.title || `Chương ${state.currentChapter + 1}`;
+            const isHoriz = state.scrollMode === 'horizontal';
+            const totalPg = state.curChapterPages.length || 1;
 
             document.getElementById('hudBookTitle').textContent = state.book.title;
-            document.getElementById('hudBookMeta').textContent = `${state.book.chapters.length} chương • ${state.book.pages.length} trang`;
+            document.getElementById('hudBookMeta').textContent = `${totalCh} chương`;
             document.getElementById('hudChapterTitle').textContent = chTitle;
-            document.getElementById('tocBookMeta').textContent = `${state.book.title} (${state.book.chapters.length} chương)`;
-            document.getElementById('miniStatusChapter').textContent = chTitle;
-            document.getElementById('miniStatusProgress').textContent = usePages ? `Trang ${curIdx + 1} / ${totalUnits}` : `Chương ${curIdx + 1} / ${totalUnits}`;
-            document.getElementById('totalUnitsLabel').textContent = totalUnits;
-            document.getElementById('prevUnitLabel').textContent = usePages ? 'Trang trước' : 'Chương trước';
-            document.getElementById('nextUnitLabel').textContent = usePages ? 'Trang sau' : 'Chương sau';
-            document.getElementById('prevUnitBtn').disabled = curIdx === 0;
-            document.getElementById('nextUnitBtn').disabled = curIdx >= totalUnits - 1;
-            document.getElementById('readingProgressBar').style.width = `${((curIdx + 1) / Math.max(1, totalUnits)) * 100}%`;
+            document.getElementById('tocBookMeta').textContent = `${state.book.title} (${totalCh} chương)`;
 
-            // Cache danh sách option để không bị lag khi sách dài hàng nghìn trang
-            const selectKey = `${state.book.id}|${usePages ? 'p' : 'c'}|${totalUnits}`;
-            const unitSelect = document.getElementById('unitSelect');
-            if (state.lastSelectKey !== selectKey) {
-                state.lastSelectKey = selectKey;
-                const frag = document.createDocumentFragment();
-                const step = totalUnits > 800 ? Math.ceil(totalUnits / 400) : 1;
-                for (let i = 0; i < totalUnits; i += step) {
-                    const opt = document.createElement('option');
-                    opt.value = i;
-                    opt.textContent = usePages ? `Trang ${i + 1}` : state.book.chapters[i].title;
-                    frag.appendChild(opt);
-                }
-                unitSelect.innerHTML = '';
-                unitSelect.appendChild(frag);
-            }
-            unitSelect.value = String(curIdx);
+            const statusStr = isHoriz
+                ? `Tr ${state.currentPage + 1}/${totalPg} • Ch ${state.currentChapter + 1}/${totalCh}`
+                : `Chương ${state.currentChapter + 1} / ${totalCh}`;
+            document.getElementById('miniStatusChapter').textContent = chTitle;
+            document.getElementById('miniStatusProgress').textContent = statusStr;
+            document.getElementById('bottomCenterStatus').textContent = statusStr;
+
+            document.getElementById('prevUnitLabel').textContent = isHoriz ? 'Trang trước' : 'Chương trước';
+            document.getElementById('nextUnitLabel').textContent = isHoriz ? 'Trang sau' : 'Chương sau';
+            document.getElementById('prevUnitBtn').disabled = state.currentChapter === 0 && (!isHoriz || state.currentPage === 0);
+            document.getElementById('nextUnitBtn').disabled = state.currentChapter >= totalCh - 1 && (!isHoriz || state.currentPage >= totalPg - 1);
+            document.getElementById('readingProgressBar').style.width = `${((state.currentChapter + 1) / Math.max(1, totalCh)) * 100}%`;
             updateAudioButtonsUI();
         }
 
         // ==================== NAVIGATION & MỤC LỤC ====================
-        function prevUnit() {
+        async function prevUnit() {
             stopAudio(false); if (!state.book) return;
-            if (isHorizontalPageMode()) {
-                if (state.currentPage > 0) { state.currentPage--; syncChapterFromPage(); saveBookProgress(); alignSwipeTrack(true); updateChromeUI(); }
+            if (state.scrollMode === 'horizontal') {
+                if (state.currentPage > 0) { state.currentPage--; saveBookProgress(); alignSwipeTrack(true); updateChromeUI(); return; }
+                if (state.currentChapter > 0) { state.currentChapter--; state.currentPage = 0; saveBookProgress(); await renderBookView(); }
             } else if (state.currentChapter > 0) {
-                state.currentChapter--; syncPageFromChapter(); saveBookProgress();
-                if (state.scrollMode === 'combined') { alignSwipeTrack(true); updateChromeUI(); } else renderBookView();
+                state.currentChapter--; state.currentPage = 0; saveBookProgress(); await renderBookView();
             }
         }
-        function nextUnit(keep = false) {
-            if (!keep) stopAudio(false); if (!state.book) return false;
-            if (isHorizontalPageMode()) {
-                if (state.currentPage < state.book.pages.length - 1) { state.currentPage++; syncChapterFromPage(); saveBookProgress(); alignSwipeTrack(true); updateChromeUI(); return true; }
-            } else if (state.currentChapter < state.book.chapters.length - 1) {
-                state.currentChapter++; syncPageFromChapter(); saveBookProgress();
-                if (state.scrollMode === 'combined') { alignSwipeTrack(true); updateChromeUI(); } else renderBookView();
-                return true;
+        async function nextUnit() {
+            stopAudio(false); if (!state.book) return;
+            if (state.scrollMode === 'horizontal') {
+                if (state.currentPage < state.curChapterPages.length - 1) { state.currentPage++; saveBookProgress(); alignSwipeTrack(true); updateChromeUI(); return; }
             }
-            return false;
+            await nextChapter();
         }
-        function goToUnit(idx) {
-            stopAudio(false); if (!state.book || isNaN(idx)) return;
-            if (isHorizontalPageMode()) {
-                state.currentPage = Math.max(0, Math.min(state.book.pages.length - 1, idx));
-                syncChapterFromPage(); saveBookProgress(); alignSwipeTrack(false); updateChromeUI();
-            } else {
-                state.currentChapter = Math.max(0, Math.min(state.book.chapters.length - 1, idx));
-                syncPageFromChapter(); saveBookProgress();
-                if (state.scrollMode === 'combined') { alignSwipeTrack(false); updateChromeUI(); } else renderBookView();
-            }
+        async function nextChapter() {
+            stopAudio(false);
+            if (!state.book || state.currentChapter >= getTotalChapters() - 1) return;
+            state.currentChapter++; state.currentPage = 0; saveBookProgress(); await renderBookView();
         }
-        function jumpToChapter(idx) {
-            if (!state.book || idx < 0 || idx >= state.book.chapters.length) return;
-            stopAudio(false); state.currentChapter = idx; syncPageFromChapter(); saveBookProgress();
-            if (state.scrollMode === 'vertical') renderBookView();
-            else {
-                alignSwipeTrack(false); updateChromeUI();
-                const tr = document.getElementById('swipeTrack');
-                const si = isHorizontalPageMode() ? state.currentPage : state.currentChapter;
-                if (tr?.children[si]) tr.children[si].scrollTop = 0;
-            }
-            toggleTocDrawer(false); setHudVisible(false);
-            showToast(`Đã chuyển đến: ${state.book.chapters[idx].title}`);
+        async function jumpToChapter(idx) {
+            if (!state.book || idx < 0 || idx >= getTotalChapters()) return;
+            stopAudio(false); state.currentChapter = idx; state.currentPage = 0; saveBookProgress();
+            await renderBookView(); toggleTocDrawer(false); setHudVisible(false);
+            showToast(`Đã mở: ${state.book.chapterMeta[idx]?.title || `Chương ${idx + 1}`}`);
+        }
+        function quickJumpChapterInput() {
+            const val = parseInt(document.getElementById('tocJumpInput').value, 10);
+            const total = getTotalChapters();
+            if (isNaN(val) || val < 1 || val > total) { showToast(`Nhập số từ 1 đến ${total}`); return; }
+            jumpToChapter(val - 1);
         }
         function toggleTocDrawer(open) {
             const d = document.getElementById('tocDrawer'), b = document.getElementById('tocBackdrop');
             if (open) {
                 toggleSettingsPanel(false);
                 document.getElementById('tocSearchInput').value = '';
+                document.getElementById('tocJumpInput').value = '';
+                document.getElementById('tocJumpInput').max = getTotalChapters();
                 renderTocList(''); b.classList.remove('hidden'); d.classList.remove('-translate-x-full');
                 setTimeout(() => document.querySelector('#tocList [data-toc-active="1"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
             } else { b.classList.add('hidden'); d.classList.add('-translate-x-full'); }
         }
         function renderTocList(q = '') {
             const box = document.getElementById('tocList'); if (!box || !state.book) return;
-            const query = q.trim().toLowerCase();
-            const items = state.book.chapters.map((ch, idx) => ({ ch, idx })).filter(({ ch, idx }) => !query || ch.title.toLowerCase().includes(query) || `chương ${idx+1}`.includes(query) || String(idx+1) === query);
-            if (!items.length) { box.innerHTML = `<p class="text-center text-xs text-muted py-10">Không tìm thấy chương phù hợp.</p>`; return; }
-            box.innerHTML = items.slice(0, 300).map(({ ch, idx }) => {
+            const meta = state.book.chapterMeta || [], query = q.trim().toLowerCase();
+            let list = [];
+            if (query) {
+                for (let i = 0; i < meta.length; i++) {
+                    if (meta[i].title.toLowerCase().includes(query) || `chương ${i+1}`.includes(query) || String(i+1) === query) {
+                        list.push({ title: meta[i].title, idx: i });
+                        if (list.length >= 150) break;
+                    }
+                }
+            } else {
+                // Hiển thị cửa sổ 160 chương quanh chương đang đọc (mượt ngay cả với truyện 6,000 chương)
+                const start = Math.max(0, state.currentChapter - 60);
+                const end = Math.min(meta.length, start + 160);
+                for (let i = start; i < end; i++) list.push({ title: meta[i].title, idx: i });
+            }
+            if (!list.length) { box.innerHTML = `<p class="text-center text-xs text-muted py-10">Không tìm thấy chương phù hợp.</p>`; return; }
+            const note = (!query && meta.length > 160)
+                ? `<p class="text-[11px] text-muted text-center pb-1">Đang hiện quanh Chương ${state.currentChapter + 1} / ${meta.length}. Dùng ô tìm kiếm hoặc nhập số chương ở trên để nhảy nhanh.</p>` : '';
+            box.innerHTML = note + list.map(({ title, idx }) => {
                 const act = idx === state.currentChapter;
-                return `<button type="button" onclick="jumpToChapter(${idx})" data-toc-active="${act?1:0}" class="w-full text-left p-3 rounded-2xl border flex items-start gap-3 ${act?'bg-amber-500/15 border-amber-500':'subtle-bg'}" style="${act?'':'border-color:var(--border-color);'}">
-                    <span class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-extrabold ${act?'bg-amber-500 text-white':'surface-card text-muted border'}" style="${act?'':'border-color:var(--border-color);'}">${idx+1}</span>
-                    <div class="min-w-0 flex-1">
-                        <h4 class="font-bold text-sm leading-snug ${act?'text-amber-700 dark:text-amber-300':''}">${escapeAttr(ch.title)}</h4>
-                        <div class="flex items-center gap-2 mt-1 text-[11px] text-muted"><span>Trang ${ch.startPageIndex+1}</span><span>•</span><span>${ch.pageCount} trang</span>${act?'<span class="ml-auto px-2 py-0.5 rounded-full bg-amber-500 text-white font-bold text-[10px]">Đang đọc</span>':''}</div>
-                    </div></button>`;
+                return `<button type="button" onclick="jumpToChapter(${idx})" data-toc-active="${act?1:0}" class="w-full text-left p-3 rounded-2xl border flex items-center gap-3 ${act?'bg-amber-500/15 border-amber-500':'subtle-bg'}" style="${act?'':'border-color:var(--border-color);'}">
+                    <span class="min-w-[32px] h-7 px-1.5 rounded-lg shrink-0 flex items-center justify-center text-xs font-extrabold ${act?'bg-amber-500 text-white':'surface-card text-muted border'}" style="${act?'':'border-color:var(--border-color);'}">${idx+1}</span>
+                    <span class="font-bold text-sm leading-snug truncate flex-1 ${act?'text-amber-700 dark:text-amber-300':''}">${escapeAttr(title)}</span>
+                    ${act?'<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-500 text-white font-bold text-[10px]">Đang đọc</span>':''}
+                </button>`;
             }).join('');
         }
 
         // ==================== BACKGROUND AUDIO READER ====================
         function getBgAudioElement() { return document.getElementById('bgAudioPlayer'); }
         function buildTtsUrl(text, attempt = 0) {
-            const lang = state.readAccent;
             const q = encodeURIComponent(text);
             return attempt === 0
-                ? `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${q}`
-                : `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=${lang}&client=gtx&q=${q}`;
+                ? `https://translate.google.com/translate_tts?ie=UTF-8&tl=${state.readAccent}&client=tw-ob&q=${q}`
+                : `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=${state.readAccent}&client=gtx&q=${q}`;
         }
         function splitTextToChunks(text, maxLen = 155) {
             const chunks = [], sentences = text.match(/[^.!?]+[.!?]*["”']?/g) || [text];
@@ -1019,7 +1028,7 @@
             if (!('mediaSession' in navigator) || !state.book) return;
             try {
                 navigator.mediaSession.metadata = new MediaMetadata({
-                    title: state.book.chapters[state.currentChapter]?.title || 'MagicReader',
+                    title: state.book.chapterMeta[state.currentChapter]?.title || 'MagicReader',
                     artist: state.book.title, album: 'MagicReader',
                     artwork: [{ src: 'logo.png?v=2', sizes: '512x512', type: 'image/png' }]
                 });
@@ -1046,15 +1055,13 @@
             return voices.find(v => norm(v.lang) === target) || voices.find(v => norm(v.lang).startsWith(target.slice(0, 2)));
         }
         function buildAudioQueue() {
-            if (!state.book) return [];
             const q = [];
-            const push = (txt, pageIdx, chIdx, chParaIdx) => splitTextToChunks(txt).forEach(t => q.push({ pageIdx, chIdx, chParaIdx, text: t }));
+            const push = (txt, pageIdx, chParaIdx) => splitTextToChunks(txt).forEach(t => q.push({ pageIdx, chParaIdx, text: t }));
             if (state.audioScope === 'page') {
-                const p = state.book.pages[state.currentPage];
-                if (p) p.paragraphs.forEach((t, i) => push(t, state.currentPage, p.chapterIndex, p.chapterParaIndices[i]));
+                const pg = state.curChapterPages[state.currentPage];
+                if (pg) pg.paragraphs.forEach((t, i) => push(t, state.currentPage, pg.chapterParaIndices[i]));
             } else {
-                const c = state.currentChapter;
-                state.book.pages.forEach((p, pi) => { if (p.chapterIndex === c) p.paragraphs.forEach((t, i) => push(t, pi, c, p.chapterParaIndices[i])); });
+                state.curChapterPages.forEach((pg, pi) => pg.paragraphs.forEach((t, i) => push(t, pi, pg.chapterParaIndices[i])));
             }
             return q;
         }
@@ -1086,8 +1093,8 @@
                 showToast(state.audioScope === 'chapter' ? 'Đã đọc xong cả chương!' : 'Đã đọc xong trang hiện tại!'); return;
             }
             const item = audioState.queue[audioState.index];
-            if (isHorizontalPageMode() && item.pageIdx !== state.currentPage) {
-                state.currentPage = item.pageIdx; syncChapterFromPage(); saveBookProgress(); alignSwipeTrack(true); updateChromeUI();
+            if (state.scrollMode === 'horizontal' && item.pageIdx !== state.currentPage) {
+                state.currentPage = item.pageIdx; saveBookProgress(); alignSwipeTrack(true); updateChromeUI();
             }
             highlightParagraph(item.pageIdx, item.chParaIdx); updateMediaSessionMetadata();
             if (audioState.activeEngine === 'bg') {
@@ -1135,10 +1142,8 @@
         function highlightParagraph(pageIdx, chParaIdx) {
             clearReadingHighlight(); if (document.visibilityState === 'hidden') return;
             let scope = document.getElementById('storyContent');
-            if (state.scrollMode !== 'vertical') {
-                const si = isHorizontalPageMode() ? pageIdx : state.currentChapter;
-                scope = document.querySelector(`#swipeTrack .swipe-slide[data-slide-idx="${si}"]`) || scope;
-            }
+            if (state.scrollMode === 'horizontal') scope = document.querySelector(`#swipeTrack .swipe-slide[data-slide-idx="${pageIdx}"]`) || scope;
+            else if (state.scrollMode === 'combined') scope = document.querySelector(`#swipeTrack .swipe-slide[data-ch-idx="${state.currentChapter}"]`) || scope;
             const b = scope.querySelector(`.para-block[data-ch-para="${chParaIdx}"]`);
             if (b) { b.classList.add('reading-active'); b.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
         }
@@ -1179,8 +1184,8 @@
             document.querySelectorAll('.rate-btn').forEach(b => { const a = parseFloat(b.dataset.rateBtn) === state.readRate; b.classList.toggle('bg-amber-500',a); b.classList.toggle('text-white',a); b.classList.toggle('text-muted',!a); });
             document.querySelectorAll('.accent-btn').forEach(b => { const a = b.dataset.accentBtn === state.readAccent; b.classList.toggle('bg-amber-500',a); b.classList.toggle('text-white',a); b.classList.toggle('text-muted',!a); });
             document.getElementById('audioEngineHint').textContent = state.audioEngine === 'bg'
-                ? 'Phát qua trình phát âm thanh thật để tiếp tục đọc khi khóa màn hình hoặc chuyển app (cần mạng).'
-                : 'Dùng giọng đọc sẵn trên iPhone/iPad (không cần mạng, sẽ dừng khi khóa màn hình).';
+                ? 'Phát qua trình phát âm thanh thật để tiếp tục đọc khi khóa màn hình (cần mạng).'
+                : 'Dùng giọng đọc sẵn trên iPhone/iPad (không cần mạng, dừng khi khóa màn hình).';
             updateAudioButtonsUI();
         }
 
@@ -1366,7 +1371,7 @@
             else { b.classList.add('hidden'); d.classList.add('translate-x-full'); }
         }
 
-        // ==================== LIBRARY, LARGE-FILE GUARD & MULTI-FORMAT PARSERS ====================
+        // ==================== LIBRARY & STREAMING CHUNK WRITER ====================
         async function openLibraryModal() {
             toggleSettingsPanel(false);
             state.savedBooks = await getAllBooksFromDB();
@@ -1380,7 +1385,7 @@
             document.getElementById('savedBooksCount').textContent = `${state.savedBooks.length} sách`;
             SAMPLE_STORIES.forEach((s, i) => {
                 const el = document.getElementById(`sampleProgress${i}`), p = state.progressMap[s.id];
-                if (el) el.textContent = p ? `Đang ở Chương ${(p.chapter||0)+1} (Trang ${(p.page||0)+1})` : `${s.chapters.length} Chương`;
+                if (el) el.textContent = p ? `Đang ở Chương ${(p.chapter||0)+1}` : `${s.chapters.length} Chương`;
             });
             if (!state.savedBooks.length) {
                 listEl.innerHTML = `<div class="p-4 rounded-2xl subtle-bg border text-center text-xs text-muted" style="border-color:var(--border-color);">Chưa có sách đã tải. Khi mở tệp mới, sách sẽ tự lưu tại đây!</div>`;
@@ -1388,13 +1393,14 @@
             }
             listEl.innerHTML = state.savedBooks.map(b => {
                 const cur = state.book?.id === b.id, p = state.progressMap[b.id];
-                const curCh = (p?.chapter ?? b.currentChapter ?? 0) + 1, curPg = (p?.page ?? b.currentPage ?? 0) + 1;
-                const totalPg = b.pageCount || 1, pct = Math.min(100, Math.round((curPg / totalPg) * 100));
+                const totalCh = b.isChunked ? (b.chapterMeta?.length || 1) : (b.chapters?.length || 1);
+                const curCh = Math.min(totalCh, (p?.chapter ?? b.currentChapter ?? 0) + 1);
+                const pct = Math.min(100, Math.round((curCh / totalCh) * 100));
                 return `<div onclick="openSavedBookById('${escapeAttr(b.id)}')" class="cursor-pointer p-3.5 rounded-2xl border flex items-center gap-3 ${cur?'bg-amber-500/15 border-amber-500':'subtle-bg'}" style="${cur?'':'border-color:var(--border-color);'}">
                     <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-700 flex items-center justify-center text-lg shrink-0">📖</div>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5"><h4 class="font-bold text-sm truncate">${escapeAttr(b.title)}</h4>${cur?'<span class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">Đang đọc</span>':''}</div>
-                        <p class="text-[11px] text-muted mt-0.5">Chương ${curCh}/${b.chapters?.length||1} • Trang ${curPg}/${totalPg} (${pct}%)</p>
+                        <p class="text-[11px] text-muted mt-0.5">Chương ${curCh} / ${totalCh} (${pct}%)</p>
                         <div class="w-full h-1.5 rounded-full surface-card mt-1 overflow-hidden"><div class="h-full bg-amber-500" style="width:${pct}%;"></div></div>
                     </div>
                     <button type="button" onclick="removeSavedBook(event,'${escapeAttr(b.id)}')" class="p-2 text-red-500 shrink-0">🗑️</button></div>`;
@@ -1407,41 +1413,86 @@
             document.getElementById('bookLoadingPercent').textContent = `${p}%`;
             if (detail) document.getElementById('bookLoadingDetail').textContent = detail;
         }
-
         function showBookLoading(isLoading, title = '') {
             document.getElementById('bookLoadingState').classList.toggle('hidden', !isLoading);
             document.getElementById('storyContent').classList.toggle('hidden', isLoading);
             if (title) document.getElementById('bookLoadingText').textContent = title;
         }
-
         function cancelFileLoading() { loadAbortFlag = true; }
 
-        function handleFileUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            event.target.value = '';
+        // Bộ gom chương và tự động xả thẳng từng cụm 10 chương vào IndexedDB -> RAM luôn siêu thấp!
+        function createStreamingBookWriter(bookId) {
+            const chapterMeta = [];
+            let pendingChapters = [], chunkCount = 0;
+            let curTitle = 'Chương 1', curParas = [];
+            const chRe = /^(?:chapter|ch\.|part|book|prologue|epilogue|chương|quyển|hồi|tiết)\s*(?:\d+|[IVXLCDM]+)?(?:\s*[:.\-–—]|$)/i;
+            const chNumRe = /^(?:chương|chapter|quyển|hồi|tập)\s+\d+/i;
 
+            async function flushPending(force = false) {
+                while (pendingChapters.length >= CHUNK_SIZE || (force && pendingChapters.length > 0)) {
+                    const batch = pendingChapters.splice(0, CHUNK_SIZE);
+                    await dbPut(CHUNK_STORE, { key: `${bookId}::${chunkCount}`, chapters: batch });
+                    chunkCount++;
+                }
+            }
+            async function pushChapter(title, paras) {
+                if (!paras.length) return;
+                chapterMeta.push({ title: title.slice(0, 110) });
+                pendingChapters.push({ title: title.slice(0, 110), paragraphs: paras });
+                if (pendingChapters.length >= CHUNK_SIZE) await flushPending(false);
+            }
+            async function addParagraph(rawLine) {
+                const line = rawLine.replace(/\s+/g, ' ').trim();
+                if (!line) return;
+                const isHeading = line.length <= 115 && (chNumRe.test(line) || chRe.test(line));
+                if (isHeading) {
+                    if (curParas.length) { await pushChapter(curTitle, curParas); curParas = []; }
+                    curTitle = line;
+                } else {
+                    curParas.push(line);
+                    // Giới hạn mỗi phần tối đa 120 đoạn để không chương nào quá dài gây lag khi mở
+                    if (curParas.length >= 120) {
+                        await pushChapter(curTitle, curParas);
+                        curParas = [];
+                        curTitle = `Chương ${chapterMeta.length + 1}`;
+                    }
+                }
+            }
+            async function addExplicitChapter(title, paras) {
+                if (curParas.length) { await pushChapter(curTitle, curParas); curParas = []; }
+                const clean = paras.map(p => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+                if (!clean.length) return;
+                for (let i = 0; i < clean.length; i += 120) {
+                    const partTitle = i === 0 ? title : `${title} (tiếp ${Math.floor(i/120)+1})`;
+                    await pushChapter(partTitle, clean.slice(i, i + 120));
+                }
+            }
+            async function finish() {
+                if (curParas.length) { await pushChapter(curTitle, curParas); curParas = []; }
+                await flushPending(true);
+                return { chapterMeta, totalChunks: chunkCount };
+            }
+            return { addParagraph, addExplicitChapter, finish, getChapterCount: () => chapterMeta.length };
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0]; if (!file) return;
+            event.target.value = '';
             const ext = file.name.split('.').pop().toLowerCase();
             if (!['txt', 'pdf', 'docx', 'epub', 'mobi', 'prc'].includes(ext)) {
-                showAlertModal(
-                    'ℹ️ Định dạng tệp chưa hỗ trợ trực tiếp',
-                    `<p>Tệp <strong>.${escapeAttr(ext.toUpperCase())}</strong> chưa hỗ trợ mở trực tiếp. Bạn hãy đổi sang <strong>.EPUB</strong>, <strong>.MOBI</strong>, <strong>.PDF</strong> hoặc <strong>.TXT</strong> nhé.</p>`,
-                    [{ label: 'Đóng', primary: true, onClick: closeAlertModal }]
-                );
+                showAlertModal('ℹ️ Định dạng chưa hỗ trợ', `<p>Tệp <strong>.${escapeAttr(ext.toUpperCase())}</strong> chưa hỗ trợ mở trực tiếp. Hãy dùng bản <strong>.MOBI, .PRC, .EPUB, .PDF, .DOCX</strong> hoặc <strong>.TXT</strong>.</p>`);
                 return;
             }
-
             const sizeMB = +(file.size / (1024 * 1024)).toFixed(1);
-            if (sizeMB >= 40) {
-                pendingLargeFile = file;
-                closeLibraryModal();
+            const warnLimit = ext === 'pdf' ? 80 : 150;
+            if (sizeMB >= warnLimit) {
+                pendingLargeFile = file; closeLibraryModal();
                 showAlertModal(
-                    `⚠️ Tệp khá nặng (${sizeMB} MB)`,
-                    `<p>Tệp <strong>${escapeAttr(file.name)}</strong> nặng <strong>${sizeMB} MB</strong>. Trên iPhone/iPad, trình duyệt web giới hạn RAM nên tệp PDF quá nặng (thường là PDF chụp ảnh scan) rất dễ bị iOS tự đóng app giữa chừng.</p>
-                     <p><strong>Khuyên dùng:</strong> Chọn bản <strong>.EPUB</strong> / <strong>.MOBI</strong> (thường chỉ 1–5 MB) hoặc bản PDF gọn hơn.</p>`,
+                    `⚠️ Tệp dung lượng rất lớn (${sizeMB} MB)`,
+                    `<p>Tệp <strong>${escapeAttr(file.name)}</strong> nặng <strong>${sizeMB} MB</strong>. Ứng dụng sẽ dùng bộ đọc cuốn chiếu tiết kiệm RAM, có thể mất 1–2 phút để xử lý xong.</p>`,
                     [
                         { label: 'Chọn tệp khác', primary: false, onClick: () => { pendingLargeFile = null; closeAlertModal(); openLibraryModal(); } },
-                        { label: 'Vẫn thử mở (Tiết kiệm RAM)', primary: true, onClick: () => { const f = pendingLargeFile; pendingLargeFile = null; closeAlertModal(); if (f) processSelectedFile(f); } }
+                        { label: 'Tiếp tục tải sách', primary: true, onClick: () => { const f = pendingLargeFile; pendingLargeFile = null; closeAlertModal(); if (f) processSelectedFile(f); } }
                     ]
                 );
                 return;
@@ -1450,266 +1501,285 @@
         }
 
         async function processSelectedFile(file) {
-            const fileName = file.name;
-            const ext = fileName.split('.').pop().toLowerCase();
+            const fileName = file.name, ext = fileName.split('.').pop().toLowerCase();
             const sizeMB = +(file.size / (1024 * 1024)).toFixed(1);
+            const cleanTitle = fileName.replace(/\.[^/.]+$/, '');
+            const bookId = `file_${cleanTitle}_${file.size}`;
 
             loadAbortFlag = false;
             stopAudio(false); closeLibraryModal(); setHudVisible(false);
-            showBookLoading(true, `Đang mở "${fileName}"...`);
-            setLoadingProgress(5, `Định dạng ${ext.toUpperCase()} (${sizeMB} MB)...`);
-
-            // Đặt cờ theo dõi nếu iOS tự kill tab vì hết RAM
+            showBookLoading(true, `Đang nạp "${cleanTitle}"...`);
+            setLoadingProgress(3, `Khởi tạo bộ đọc tiết kiệm RAM (${sizeMB} MB)...`);
             localStorage.setItem('mr_pendingUpload', JSON.stringify({ name: fileName, sizeMB }));
 
+            const writer = createStreamingBookWriter(bookId);
             try {
-                let chapters = [];
-                if (ext === 'txt') {
-                    const txt = await file.text();
-                    setLoadingProgress(70, 'Đang tách chương...');
-                    chapters = detectChaptersFromParagraphs(splitTextToParagraphs(txt));
-                } else if (ext === 'pdf') {
-                    const paras = await parsePdfStreaming(file);
-                    setLoadingProgress(90, 'Đang tách chương...');
-                    chapters = detectChaptersFromParagraphs(paras);
-                } else if (ext === 'docx') {
-                    const buf = await file.arrayBuffer();
-                    setLoadingProgress(60, 'Đang trích xuất văn bản DOCX...');
-                    const res = await mammoth.extractRawText({ arrayBuffer: buf });
-                    chapters = detectChaptersFromParagraphs(splitTextToParagraphs(res.value));
-                } else if (ext === 'epub') {
-                    chapters = await parseEpubToChapters(file);
-                } else if (ext === 'mobi' || ext === 'prc') {
-                    chapters = await parseMobiToChapters(file);
-                }
+                if (ext === 'txt') await streamTxtToWriter(file, writer);
+                else if (ext === 'pdf') await streamPdfToWriter(file, writer);
+                else if (ext === 'docx') await streamDocxToWriter(file, writer);
+                else if (ext === 'epub') await streamEpubToWriter(file, writer);
+                else if (ext === 'mobi' || ext === 'prc') await streamMobiToWriter(file, writer);
 
                 if (loadAbortFlag) throw new Error('CANCELLED');
-                setLoadingProgress(95, 'Đang lưu sách vào thư viện...');
+                setLoadingProgress(98, 'Đang hoàn tất Mục Lục & lưu lịch sử...');
+                const { chapterMeta, totalChunks } = await writer.finish();
+                if (!chapterMeta.length) throw new Error('Không trích xuất được chữ từ tệp này.');
 
-                const cleanTitle = fileName.replace(/\.[^/.]+$/, '');
-                const bookId = `file_${cleanTitle}_${file.size}`;
-                const built = buildBookData(bookId, cleanTitle, `Tệp ${ext.toUpperCase()}`, chapters, true);
-
-                // Chỉ lưu chapters gọn nhẹ (không lưu trùng pages) để giảm 50% dung lượng bộ nhớ
-                const savedOk = await saveBookToDB({
-                    id: built.id, title: built.title, source: built.source,
-                    chapters: built.chapters, pageCount: built.pages.length,
+                const record = {
+                    id: bookId, title: cleanTitle, source: `Tệp ${ext.toUpperCase()}`,
+                    isChunked: true, totalChunks, chapterMeta,
                     addedAt: Date.now(), lastReadAt: Date.now(),
-                    currentPage: state.progressMap[bookId]?.page || 0,
-                    currentChapter: state.progressMap[bookId]?.chapter || 0
-                });
-
+                    currentChapter: state.progressMap[bookId]?.chapter || 0,
+                    localPage: state.progressMap[bookId]?.localPage || 0
+                };
+                await dbPut(BOOK_STORE, record);
                 localStorage.removeItem('mr_pendingUpload');
-                state.savedBooks = await getAllBooksFromDB();
-                state.book = built; state.lastSelectKey = '';
-                restoreBookProgress(); saveBookProgress();
 
-                showBookLoading(false); renderBookView();
-                showToast(savedOk ? `✅ Đã mở & lưu "${cleanTitle}" (${built.chapters.length} chương)` : `Đã mở "${cleanTitle}"`);
+                state.savedBooks = await getAllBooksFromDB();
+                showBookLoading(false);
+                await openSavedBookObject(record, false);
+                showToast(`✅ Đã nạp & lưu "${cleanTitle}" (${chapterMeta.length} chương)`, 3600);
             } catch (err) {
                 localStorage.removeItem('mr_pendingUpload');
                 showBookLoading(false);
-                if (err?.message === 'CANCELLED') {
-                    showToast('Đã hủy tải sách');
-                    return;
-                }
-                showAlertModal(
-                    '❌ Không thể đọc tệp này',
-                    `<p>${escapeAttr(err?.message || 'Tệp bị lỗi, quá nặng hoặc có khóa bản quyền.')}</p>`,
-                    [{ label: 'Đóng', primary: true, onClick: closeAlertModal }]
-                );
+                if (err?.message === 'CANCELLED') { showToast('Đã hủy tải sách'); return; }
+                const msg = err?.name === 'QuotaExceededError'
+                    ? 'Bộ nhớ trình duyệt đã đầy. Hãy xóa bớt sách cũ trong mục Thư viện rồi thử lại.'
+                    : (err?.message || 'Tệp bị lỗi hoặc có khóa bản quyền.');
+                showAlertModal('❌ Không thể mở tệp này', `<p>${escapeAttr(msg)}</p>`);
             }
         }
 
-        function splitTextToParagraphs(text) {
-            return text.replace(/\r\n/g, '\n').split(/\n\s*\n+/).map(p => p.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+        // ==================== STREAMING HTML CLEANER (NO DOMPARSER RAM EXPLOSION!) ====================
+        const ENTITY_MAP = { nbsp:' ', amp:'&', lt:'<', gt:'>', quot:'"', apos:"'", mdash:'—', ndash:'–', hellip:'…', lsquo:'‘', rsquo:'’', ldquo:'“', rdquo:'”' };
+        function decodeEntities(str) {
+            return str.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (m, code) => {
+                if (code[0] === '#') {
+                    const num = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+                    return isNaN(num) ? '' : String.fromCodePoint(num);
+                }
+                return ENTITY_MAP[code] || '';
+            });
+        }
+        function htmlFragmentToLines(html) {
+            return decodeEntities(
+                html
+                    .replace(/<(?:script|style|head)[^>]*>[\s\S]*?<\/(?:script|style|head)>/gi, '\n')
+                    .replace(/<\/?(?:p|div|br|h[1-6]|li|tr|blockquote|section|article|mbp:pagebreak)[^>]*>/gi, '\n')
+                    .replace(/<[^>]+>/g, '')
+            ).split(/\r?\n+/);
         }
 
-        function paginateParagraphs(paragraphs, wordsPerPage = 195) {
-            const pages = []; let cur = [], wc = 0;
-            for (const p of paragraphs) {
-                const w = p.split(/\s+/).length;
-                if (wc + w > wordsPerPage && cur.length) { pages.push(cur); cur = [p]; wc = w; }
-                else { cur.push(p); wc += w; }
-            }
-            if (cur.length) pages.push(cur);
-            return pages;
-        }
+        // 1. STREAMING MOBI / PRC PARSER (ĐỌC TỪNG LÁT FILE.SLICE - MỞ MƯỢT TRUYỆN 40-150MB!)
+        async function streamMobiToWriter(file, writer) {
+            const headBuf = await file.slice(0, 78).arrayBuffer();
+            if (headBuf.byteLength < 78) throw new Error('Tệp MOBI/PRC bị lỗi.');
+            const numRecords = new DataView(headBuf).getUint16(76, false);
+            if (numRecords < 2) throw new Error('Tệp MOBI/PRC không có dữ liệu.');
 
-        // PDF PARSER TIẾT KIỆM RAM (KHÔNG NẠP NGUYÊN TỆP VÀO ARRAYBUFFER + PHÁT HIỆN SỚM PDF SCAN)
-        async function parsePdfStreaming(file) {
-            const objUrl = URL.createObjectURL(file);
-            let pdf = null;
-            try {
-                const task = pdfjsLib.getDocument({ url: objUrl, disableAutoFetch: true, disableStream: false });
-                pdf = await task.promise;
-                const total = pdf.numPages;
-                const allParas = [];
-                let totalChars = 0;
+            const tableBuf = await file.slice(78, 78 + numRecords * 8).arrayBuffer();
+            const tableView = new DataView(tableBuf);
+            const offsets = new Uint32Array(numRecords);
+            for (let i = 0; i < numRecords; i++) offsets[i] = tableView.getUint32(i * 8, false);
 
-                for (let i = 1; i <= total; i++) {
-                    if (loadAbortFlag) throw new Error('CANCELLED');
-                    const page = await pdf.getPage(i);
-                    const tc = await page.getTextContent();
-                    let lastY = null, cur = '';
-                    for (const item of tc.items) {
-                        const str = item.str; if (!str || !str.trim()) continue;
-                        const y = item.transform[5];
-                        if (lastY !== null && Math.abs(y - lastY) > 18) {
-                            if (cur.trim()) { allParas.push(cur.trim()); totalChars += cur.length; }
-                            cur = str;
-                        } else cur += (cur && !cur.endsWith(' ') ? ' ' : '') + str;
-                        lastY = y;
-                    }
-                    if (cur.trim()) { allParas.push(cur.trim()); totalChars += cur.length; }
-                    page.cleanup();
+            const r0End = offsets[1] > offsets[0] ? offsets[1] : Math.min(file.size, offsets[0] + 4096);
+            const r0Buf = await file.slice(offsets[0], r0End).arrayBuffer();
+            const r0View = new DataView(r0Buf), r0Bytes = new Uint8Array(r0Buf);
 
-                    // Phát hiện sớm PDF dạng ảnh chụp (scan) sau 15 trang đầu
-                    if (i === Math.min(15, total) && totalChars < 30) {
-                        throw new Error('Tệp PDF này là bản ảnh chụp (scan) từng trang, không chứa lớp chữ văn bản nên không thể trích xuất. Hãy tải bản .EPUB, .MOBI hoặc PDF dạng chữ nhé!');
-                    }
-
-                    if (i % 5 === 0 || i === total) {
-                        setLoadingProgress(5 + (i / total) * 82, `Đang đọc PDF trang ${i} / ${total}...`);
-                        await new Promise(r => setTimeout(r, 0));
-                    }
-                }
-                if (!allParas.length) throw new Error('Không tìm thấy chữ văn bản trong tệp PDF này (bản ảnh scan).');
-                return allParas;
-            } finally {
-                if (pdf) { try { await pdf.destroy(); } catch (e) {} }
-                URL.revokeObjectURL(objUrl);
-            }
-        }
-
-        // EPUB PARSER
-        async function parseEpubToChapters(file) {
-            const zip = await JSZip.loadAsync(file);
-            const cXml = await zip.file('META-INF/container.xml')?.async('string');
-            if (!cXml) throw new Error('Tệp EPUB không hợp lệ hoặc bị khóa bản quyền DRM.');
-            const parser = new DOMParser();
-            const opfPath = parser.parseFromString(cXml, 'application/xml').querySelector('rootfile')?.getAttribute('full-path');
-            if (!opfPath) throw new Error('Không tìm thấy cấu trúc sách EPUB.');
-            const opfDir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
-            const opfDoc = parser.parseFromString(await zip.file(opfPath)?.async('string'), 'application/xml');
-            const manifest = {};
-            opfDoc.querySelectorAll('manifest item').forEach(it => { manifest[it.getAttribute('id')] = it.getAttribute('href'); });
-            const spine = Array.from(opfDoc.querySelectorAll('spine itemref')).map(r => manifest[r.getAttribute('idref')]).filter(Boolean);
-
-            const chapters = [];
-            for (let idx = 0; idx < spine.length; idx++) {
-                if (loadAbortFlag) throw new Error('CANCELLED');
-                const href = decodeURIComponent(spine[idx].split('#')[0]);
-                const f = zip.file(opfDir + href) || zip.file(href);
-                if (!f) continue;
-                const doc = parser.parseFromString(await f.async('string'), 'text/html');
-                const h = doc.querySelector('h1,h2,h3')?.textContent.replace(/\s+/g, ' ').trim() || '';
-                const paras = [];
-                doc.querySelectorAll('p').forEach(el => { const t = el.textContent.replace(/\s+/g, ' ').trim(); if (t.length > 1) paras.push(t); });
-                if (!paras.length) {
-                    const fb = (doc.body?.textContent || '').replace(/\s+/g, ' ').trim();
-                    if (fb.length > 30) paras.push(fb);
-                }
-                if (paras.reduce((s, p) => s + p.length, 0) >= 25) {
-                    chapters.push({ title: (h && h.length <= 90) ? h : `Chương ${chapters.length + 1}`, paragraphs: paras });
-                }
-                if (idx % 5 === 0) {
-                    setLoadingProgress(10 + (idx / Math.max(1, spine.length)) * 80, `Đang mở EPUB (${idx + 1}/${spine.length})...`);
-                    await new Promise(r => setTimeout(r, 0));
-                }
-            }
-            if (!chapters.length) throw new Error('Không trích xuất được chữ từ tệp EPUB này.');
-            return chapters;
-        }
-
-        // MOBI / PRC PARSER THUẦN JS (HỖ TRỢ PALMDOC LZ77 & TIẾNG VIỆT UTF-8)
-        async function parseMobiToChapters(file) {
-            const buffer = await file.arrayBuffer();
-            const view = new DataView(buffer), bytes = new Uint8Array(buffer);
-            if (buffer.byteLength < 86) throw new Error('Tệp MOBI/PRC bị lỗi hoặc quá ngắn.');
-
-            const numRecords = view.getUint16(76, false);
-            if (numRecords < 2) throw new Error('Tệp MOBI/PRC không chứa dữ liệu sách.');
-            const offsets = [];
-            for (let i = 0; i < numRecords; i++) offsets.push(view.getUint32(78 + i * 8, false));
-
-            const r0 = offsets[0];
-            const compression = view.getUint16(r0, false);
-            const textRecCount = view.getUint16(r0 + 8, false);
-            const encryption = view.getUint16(r0 + 12, false);
-
-            if (encryption !== 0) throw new Error('Tệp MOBI/PRC này bị khóa bản quyền (DRM) nên không thể mở trực tiếp.');
-            if (compression !== 1 && compression !== 2) throw new Error('Tệp MOBI này dùng chuẩn nén nâng cao (HUFF/CDIC). Hãy đổi sang .EPUB trên cloudconvert.com rồi mở lại nhé.');
+            const compression = r0View.getUint16(0, false);
+            const textRecCount = r0View.getUint16(8, false);
+            const encryption = r0View.getUint16(12, false);
+            if (encryption !== 0) throw new Error('Tệp MOBI/PRC này bị khóa bản quyền (DRM).');
+            if (compression !== 1 && compression !== 2) throw new Error('Tệp MOBI dùng nén HUFF/CDIC chưa hỗ trợ. Hãy đổi sang .EPUB trên cloudconvert.com.');
 
             let encoding = 'utf-8', extraFlags = 0;
-            const magic = String.fromCharCode(bytes[r0+16], bytes[r0+17], bytes[r0+18], bytes[r0+19]);
-            if (magic === 'MOBI') {
-                const mobiLen = view.getUint32(r0 + 20, false);
-                if (view.getUint32(r0 + 28, false) === 1252) encoding = 'windows-1252';
-                if (mobiLen >= 228 && r0 + 244 <= buffer.byteLength) extraFlags = view.getUint16(r0 + 242, false);
+            if (r0Bytes.length >= 32 && String.fromCharCode(r0Bytes[16], r0Bytes[17], r0Bytes[18], r0Bytes[19]) === 'MOBI') {
+                const mobiLen = r0View.getUint32(20, false);
+                if (r0View.getUint32(28, false) === 1252) encoding = 'windows-1252';
+                if (mobiLen >= 228 && r0Bytes.length >= 244) extraFlags = r0View.getUint16(242, false);
             }
 
             const stripTrailing = rec => {
                 let end = rec.length;
                 for (let bit = 15; bit >= 1; bit--) {
                     if (extraFlags & (1 << bit)) {
-                        const origEnd = end; let size = 0, shift = 0;
+                        const orig = end; let size = 0, shift = 0;
                         while (end > 0) { const b = rec[--end]; size |= (b & 0x7F) << shift; shift += 7; if (b & 0x80) break; }
-                        end = Math.max(0, origEnd - size);
+                        end = Math.max(0, orig - size);
                     }
                 }
                 if ((extraFlags & 1) && end > 0) end = Math.max(0, end - ((rec[end - 1] & 0x03) + 1));
                 return rec.subarray(0, end);
             };
 
-            const decompress = src => {
-                const out = []; let i = 0;
+            // Bộ đệm tái sử dụng không tạo rác bộ nhớ
+            let scratch = new Uint8Array(16384);
+            const decompressRecord = src => {
+                let i = 0, o = 0;
+                const ensure = need => {
+                    if (o + need > scratch.length) {
+                        const grown = new Uint8Array(Math.max(scratch.length * 2, o + need + 4096));
+                        grown.set(scratch.subarray(0, o)); scratch = grown;
+                    }
+                };
                 while (i < src.length) {
                     const b = src[i++];
-                    if (b === 0) out.push(0);
-                    else if (b <= 8) { for (let k = 0; k < b && i < src.length; k++) out.push(src[i++]); }
-                    else if (b <= 0x7F) out.push(b);
-                    else if (b >= 0xC0) out.push(0x20, b ^ 0x80);
+                    if (b === 0) { ensure(1); scratch[o++] = 0; }
+                    else if (b <= 8) { ensure(b); for (let k = 0; k < b && i < src.length; k++) scratch[o++] = src[i++]; }
+                    else if (b <= 0x7F) { ensure(1); scratch[o++] = b; }
+                    else if (b >= 0xC0) { ensure(2); scratch[o++] = 0x20; scratch[o++] = b ^ 0x80; }
                     else {
                         if (i >= src.length) break;
                         const pair = (b << 8) | src[i++], dist = (pair >> 3) & 0x07FF, len = (pair & 0x07) + 3;
-                        for (let k = 0; k < len; k++) out.push(out.length - dist >= 0 ? out[out.length - dist] : 0x20);
+                        ensure(len);
+                        for (let k = 0; k < len; k++) scratch[o++] = o - dist >= 0 ? scratch[o - dist] : 0x20;
                     }
                 }
-                return new Uint8Array(out);
+                return scratch.subarray(0, o);
             };
 
-            const maxRec = Math.min(textRecCount, numRecords - 1), chunks = [];
-            let totalLen = 0;
-            for (let i = 1; i <= maxRec; i++) {
+            const decoder = new TextDecoder(encoding, { fatal: false });
+            const maxRec = Math.min(textRecCount, numRecords - 1);
+            const BATCH = 24;
+            let carry = '';
+
+            for (let startRec = 1; startRec <= maxRec; startRec += BATCH) {
                 if (loadAbortFlag) throw new Error('CANCELLED');
-                const start = offsets[i], end = i + 1 < numRecords ? offsets[i + 1] : buffer.byteLength;
-                if (end <= start) continue;
-                let rec = bytes.subarray(start, end);
-                if (extraFlags) rec = stripTrailing(rec);
-                const raw = compression === 2 ? decompress(rec) : rec;
-                chunks.push(raw); totalLen += raw.length;
-                if (i % 50 === 0) {
-                    setLoadingProgress(10 + (i / maxRec) * 75, `Đang giải nén MOBI (${i}/${maxRec})...`);
+                const endRec = Math.min(maxRec, startRec + BATCH - 1);
+                const sliceStart = offsets[startRec];
+                const sliceEnd = (endRec + 1 < numRecords) ? offsets[endRec + 1] : file.size;
+                if (sliceEnd <= sliceStart) continue;
+
+                const batchBuf = await file.slice(sliceStart, sliceEnd).arrayBuffer();
+                const batchBytes = new Uint8Array(batchBuf);
+                let batchText = carry;
+
+                for (let r = startRec; r <= endRec; r++) {
+                    const rStart = offsets[r] - sliceStart;
+                    const rEnd = ((r + 1 < numRecords) ? offsets[r + 1] : file.size) - sliceStart;
+                    if (rEnd <= rStart || rStart < 0 || rEnd > batchBytes.length) continue;
+                    let rec = batchBytes.subarray(rStart, rEnd);
+                    if (extraFlags) rec = stripTrailing(rec);
+                    const raw = compression === 2 ? decompressRecord(rec) : rec;
+                    batchText += decoder.decode(raw, { stream: true });
+                }
+
+                // Giữ lại phần đuôi chưa khép thẻ/dòng sang đợt sau để không bị đứt chữ
+                const cutIdx = Math.max(batchText.lastIndexOf('>'), batchText.lastIndexOf('\n'));
+                if (cutIdx > 0 && endRec < maxRec) {
+                    carry = batchText.slice(cutIdx + 1);
+                    batchText = batchText.slice(0, cutIdx + 1);
+                } else {
+                    carry = '';
+                }
+
+                const lines = htmlFragmentToLines(batchText);
+                for (const ln of lines) await writer.addParagraph(ln);
+
+                setLoadingProgress(5 + (endRec / maxRec) * 90, `Đang giải nén MOBI (${Math.round((endRec / maxRec) * 100)}%) • ${writer.getChapterCount()} chương...`);
+                await new Promise(r => setTimeout(r, 0));
+            }
+
+            const tail = carry + decoder.decode();
+            if (tail.trim()) {
+                for (const ln of htmlFragmentToLines(tail)) await writer.addParagraph(ln);
+            }
+        }
+
+        // 2. STREAMING TXT PARSER (FILE.SLICE TỪNG 512KB)
+        async function streamTxtToWriter(file, writer) {
+            const CHUNK_BYTES = 512 * 1024, decoder = new TextDecoder('utf-8', { fatal: false });
+            let offset = 0, carry = '';
+            while (offset < file.size) {
+                if (loadAbortFlag) throw new Error('CANCELLED');
+                const end = Math.min(file.size, offset + CHUNK_BYTES);
+                const text = carry + decoder.decode(await file.slice(offset, end).arrayBuffer(), { stream: end < file.size });
+                const parts = text.split(/\r?\n/);
+                carry = end < file.size ? (parts.pop() || '') : '';
+                for (const ln of parts) await writer.addParagraph(ln);
+                offset = end;
+                setLoadingProgress(5 + (offset / file.size) * 90, `Đang đọc TXT (${Math.round((offset / file.size) * 100)}%) • ${writer.getChapterCount()} chương...`);
+                await new Promise(r => setTimeout(r, 0));
+            }
+            if (carry.trim()) await writer.addParagraph(carry);
+        }
+
+        // 3. STREAMING PDF PARSER
+        async function streamPdfToWriter(file, writer) {
+            const objUrl = URL.createObjectURL(file);
+            let pdf = null;
+            try {
+                pdf = await pdfjsLib.getDocument({ url: objUrl, disableAutoFetch: true, disableStream: false }).promise;
+                const total = pdf.numPages; let totalChars = 0;
+                for (let i = 1; i <= total; i++) {
+                    if (loadAbortFlag) throw new Error('CANCELLED');
+                    const page = await pdf.getPage(i), tc = await page.getTextContent();
+                    let lastY = null, cur = '';
+                    for (const item of tc.items) {
+                        const str = item.str; if (!str || !str.trim()) continue;
+                        const y = item.transform[5];
+                        if (lastY !== null && Math.abs(y - lastY) > 18) {
+                            if (cur.trim()) { await writer.addParagraph(cur); totalChars += cur.length; }
+                            cur = str;
+                        } else cur += (cur && !cur.endsWith(' ') ? ' ' : '') + str;
+                        lastY = y;
+                    }
+                    if (cur.trim()) { await writer.addParagraph(cur); totalChars += cur.length; }
+                    page.cleanup();
+                    if (i === Math.min(15, total) && totalChars < 30) {
+                        throw new Error('Tệp PDF này là bản ảnh chụp (scan), không chứa lớp chữ văn bản. Hãy dùng bản .MOBI, .EPUB hoặc PDF dạng chữ!');
+                    }
+                    if (i % 5 === 0 || i === total) {
+                        setLoadingProgress(5 + (i / total) * 90, `Đang đọc PDF trang ${i}/${total} • ${writer.getChapterCount()} chương...`);
+                        await new Promise(r => setTimeout(r, 0));
+                    }
+                }
+            } finally {
+                if (pdf) { try { await pdf.destroy(); } catch (e) {} }
+                URL.revokeObjectURL(objUrl);
+            }
+        }
+
+        // 4. STREAMING EPUB PARSER (NO DOMPARSER ON CHAPTERS)
+        async function streamEpubToWriter(file, writer) {
+            const zip = await JSZip.loadAsync(file);
+            const cXml = await zip.file('META-INF/container.xml')?.async('string');
+            if (!cXml) throw new Error('Tệp EPUB không hợp lệ hoặc bị khóa bản quyền DRM.');
+            const parser = new DOMParser();
+            const opfPath = parser.parseFromString(cXml, 'application/xml').querySelector('rootfile')?.getAttribute('full-path');
+            if (!opfPath) throw new Error('Không tìm thấy mục lục EPUB.');
+            const opfDir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
+            const opfDoc = parser.parseFromString(await zip.file(opfPath)?.async('string'), 'application/xml');
+            const manifest = {};
+            opfDoc.querySelectorAll('manifest item').forEach(it => { manifest[it.getAttribute('id')] = it.getAttribute('href'); });
+            const spine = Array.from(opfDoc.querySelectorAll('spine itemref')).map(r => manifest[r.getAttribute('idref')]).filter(Boolean);
+
+            for (let idx = 0; idx < spine.length; idx++) {
+                if (loadAbortFlag) throw new Error('CANCELLED');
+                const href = decodeURIComponent(spine[idx].split('#')[0]);
+                const f = zip.file(opfDir + href) || zip.file(href); if (!f) continue;
+                const html = await f.async('string');
+                const hMatch = html.match(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/i);
+                const heading = hMatch ? decodeEntities(hMatch[1].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim() : '';
+                const lines = htmlFragmentToLines(html).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l.length > 1);
+                if (lines.reduce((s, l) => s + l.length, 0) >= 25) {
+                    const title = (heading && heading.length <= 95) ? heading : `Chương ${writer.getChapterCount() + 1}`;
+                    await writer.addExplicitChapter(title, lines);
+                }
+                if (idx % 5 === 0 || idx === spine.length - 1) {
+                    setLoadingProgress(5 + ((idx + 1) / Math.max(1, spine.length)) * 90, `Đang mở EPUB (${idx + 1}/${spine.length})...`);
                     await new Promise(r => setTimeout(r, 0));
                 }
             }
+        }
 
-            const merged = new Uint8Array(totalLen); let off = 0;
-            for (const c of chunks) { merged.set(c, off); off += c.length; }
-            const htmlStr = new TextDecoder(encoding, { fatal: false }).decode(merged);
-            const doc = new DOMParser().parseFromString(htmlStr, 'text/html');
-            doc.querySelectorAll('script,style').forEach(n => n.remove());
-
-            const paras = [];
-            doc.querySelectorAll('h1,h2,h3,h4,p,div').forEach(el => {
-                if (el.tagName === 'DIV' && el.querySelector('p,div,h1,h2,h3')) return;
-                const t = el.textContent.replace(/\s+/g, ' ').trim();
-                if (t) paras.push(t);
-            });
-            if (!paras.length) paras.push(...splitTextToParagraphs(doc.body?.textContent || htmlStr.replace(/<[^>]+>/g, '\n')));
-            if (!paras.length) throw new Error('Không trích xuất được văn bản từ tệp MOBI/PRC này.');
-            return detectChaptersFromParagraphs(paras);
+        // 5. DOCX PARSER
+        async function streamDocxToWriter(file, writer) {
+            const buf = await file.arrayBuffer();
+            setLoadingProgress(40, 'Đang trích xuất DOCX...');
+            const res = await mammoth.extractRawText({ arrayBuffer: buf });
+            const lines = res.value.split(/\r?\n+/);
+            for (const ln of lines) await writer.addParagraph(ln);
         }
 
         // ==================== SETTINGS & PREFS ====================
