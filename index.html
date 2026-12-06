@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
 
     <!-- Khai báo ứng dụng độc lập cho iPhone / iPad -->
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -208,7 +209,7 @@
             pointer-events: auto;
         }
 
-        /* Subtle Full-Screen Reading Area */
+        /* Full-Screen Reading Area */
         .reader-fullscreen-vertical {
             min-height: 100dvh;
             padding: calc(14px + env(safe-area-inset-top)) 20px calc(44px + env(safe-area-inset-bottom));
@@ -233,7 +234,7 @@
             color: inherit;
         }
 
-        /* Animations */
+        /* Safe Modal Pop Animation (Always used inside Flex wrappers, never on translate-centered elements) */
         @keyframes popIn {
             0% { opacity: 0; transform: translateY(10px) scale(0.97); }
             100% { opacity: 1; transform: translateY(0) scale(1); }
@@ -258,9 +259,12 @@
 </head>
 <body data-theme="sepia">
 
-    <!-- ==================== OVERLAY TOP HUD BAR (Holds Controls - Hidden While Reading) ==================== -->
+    <!-- Persistent HTML5 Audio Player for Background & Lock-Screen Reading -->
+    <audio id="bgAudioPlayer" playsinline preload="auto" referrerpolicy="no-referrer"></audio>
+
+    <!-- ==================== OVERLAY TOP HUD BAR ==================== -->
     <header id="hudTopBar" class="hud-top fixed top-0 left-0 right-0 z-30 surface-card border-b shadow-lg">
-        <div class="max-w-4xl mx-auto px-3 sm:px-5 h-15 py-2.5 flex items-center justify-between gap-2">
+        <div class="max-w-4xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
             <!-- Brand / Book Title -->
             <div class="flex items-center gap-2 min-w-0">
                 <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-sm shrink-0 text-base">
@@ -307,10 +311,9 @@
         </div>
     </header>
 
-    <!-- ==================== OVERLAY BOTTOM HUD BAR (Navigation & Quick Chapter) ==================== -->
+    <!-- ==================== OVERLAY BOTTOM HUD BAR ==================== -->
     <footer id="hudBottomBar" class="hud-bottom fixed bottom-0 left-0 right-0 z-30 surface-card border-t shadow-2xl px-3 sm:px-5 pt-2.5">
         <div class="max-w-4xl mx-auto space-y-2.5">
-            <!-- Current Chapter + Quick Mục Lục + Mode Badge -->
             <div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--border-color);">
                 <button onclick="toggleTocDrawer(true)" class="min-w-0 flex items-center gap-2 text-left group">
                     <span class="shrink-0 text-amber-600 dark:text-amber-400 text-sm">📑</span>
@@ -321,7 +324,6 @@
                 </span>
             </div>
 
-            <!-- Prev / Select / Next -->
             <div class="flex items-center justify-between gap-2">
                 <button onclick="prevUnit()" id="prevUnitBtn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl subtle-bg hover:bg-amber-500/20 font-bold text-xs sm:text-sm transition-all disabled:opacity-40 disabled:pointer-events-none">
                     <span>←</span> <span id="prevUnitLabel">Trước</span>
@@ -343,26 +345,22 @@
 
     <!-- ==================== FULL-SCREEN READING VIEWPORT ==================== -->
     <main id="readerViewport" class="w-full max-w-3xl mx-auto reader-fullscreen-vertical">
-        <!-- Loading State for File Parsing -->
         <div id="bookLoadingState" class="hidden min-h-[75dvh] flex flex-col items-center justify-center text-center px-6">
             <div class="w-12 h-12 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin mb-4"></div>
             <p id="bookLoadingText" class="font-semibold text-base">Đang mở &amp; lưu sách cho bé...</p>
             <p class="text-xs text-muted mt-1">Đang tách chương, tạo Mục Lục và lưu vào lịch sử đọc.</p>
         </div>
 
-        <!-- Pure Full-Screen Story Content -->
-        <div id="storyContent" class="font-serif-book select-text" style="font-size: 20px; line-height: 1.9;">
-            <!-- Dynamically rendered cleanly without clutter -->
-        </div>
+        <div id="storyContent" class="font-serif-book select-text" style="font-size: 20px; line-height: 1.9;"></div>
     </main>
 
-    <!-- ==================== ULTRA-THIN BOTTOM STATUS STRIP (Always unobtrusive in Full-screen) ==================== -->
+    <!-- ==================== ULTRA-THIN BOTTOM STATUS STRIP ==================== -->
     <div id="miniStatusBar" onclick="toggleHud()" class="fixed bottom-0 left-0 right-0 z-20 px-4 py-1 flex items-center justify-between text-[11px] text-muted select-none cursor-pointer" style="background-color: var(--bg-page); padding-bottom: max(4px, env(safe-area-inset-bottom));">
         <span id="miniStatusChapter" class="truncate max-w-[68%] opacity-75">Chapter 1</span>
         <span id="miniStatusProgress" class="shrink-0 font-semibold opacity-75">1 / 3</span>
     </div>
 
-    <!-- ==================== COMPACT FLOATING AUDIO PILL (Only shown while actively reading aloud) ==================== -->
+    <!-- ==================== COMPACT FLOATING AUDIO PILL ==================== -->
     <div id="floatingAudioPill" class="hidden fixed right-3 z-25 flex items-center gap-1.5 px-3 py-1.5 rounded-full surface-card border shadow-lg text-xs font-bold animate-pop" style="bottom: calc(30px + env(safe-area-inset-bottom)); border-color: var(--border-color);">
         <button onclick="toggleAudioPlayPause()" class="flex items-center gap-1 text-amber-600 dark:text-amber-400">
             <span id="miniAudioIcon">⏸</span>
@@ -372,142 +370,156 @@
         <button onclick="stopAudio(true)" class="text-red-500 px-1" title="Dừng đọc">⏹</button>
     </div>
 
-    <!-- ==================== SETTINGS PANEL (Includes Audio Reader + 3 Scroll Modes) ==================== -->
-    <div id="settingsBackdrop" onclick="toggleSettingsPanel(false)" class="hidden fixed inset-0 bg-black/35 backdrop-blur-[1px] z-40"></div>
-    <div id="settingsPanel" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[92vw] max-w-md surface-card border rounded-3xl shadow-2xl p-5 max-h-[86dvh] overflow-y-auto animate-pop">
-        <div class="flex items-center justify-between mb-4 pb-2.5 border-b" style="border-color: var(--border-color);">
-            <h3 class="font-extrabold text-base flex items-center gap-1.5" style="font-family: 'Nunito', sans-serif;">⚙️ Cài đặt &amp; Loa đọc</h3>
-            <button onclick="toggleSettingsPanel(false)" class="p-1.5 rounded-xl subtle-bg text-muted hover:text-amber-500">✕</button>
-        </div>
+    <!-- ==================== SETTINGS MODAL (FIXED CENTERED FLEX OVERLAY) ==================== -->
+    <div id="settingsOverlay" onclick="if (event.target === this) toggleSettingsPanel(false)" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-4">
+        <div id="settingsPanel" class="w-full max-w-md surface-card border rounded-3xl shadow-2xl p-4 sm:p-5 max-h-[86dvh] overflow-y-auto animate-pop">
+            <div class="flex items-center justify-between mb-3.5 pb-2.5 border-b" style="border-color: var(--border-color);">
+                <h3 class="font-extrabold text-base flex items-center gap-1.5" style="font-family: 'Nunito', sans-serif;">⚙️ Cài đặt &amp; Loa đọc</h3>
+                <button onclick="toggleSettingsPanel(false)" class="p-1.5 rounded-xl subtle-bg text-muted hover:text-amber-500">✕</button>
+            </div>
 
-        <div class="space-y-4 text-sm">
-            <!-- 🔊 AUDIO READER CONTROLS (Moved into Settings as requested) -->
-            <div class="p-3.5 rounded-2xl subtle-bg border space-y-3" style="border-color: var(--border-color);">
-                <div class="flex items-center justify-between">
-                    <label class="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-                        🔊 Loa đọc truyện
-                    </label>
-                    <span id="settingsAudioStatus" class="text-[11px] font-semibold text-muted">Sẵn sàng</span>
-                </div>
-
-                <!-- Choose 1 of 2 Audio Modes -->
-                <div class="grid grid-cols-2 gap-1.5 surface-card p-1 rounded-xl border" style="border-color: var(--border-color);">
-                    <button onclick="setAudioScope('page')" data-audioscope-btn="page" class="audioscope-btn py-2 px-2 rounded-lg text-xs font-bold transition-all">
-                        📄 Đọc trang hiện tại
-                    </button>
-                    <button onclick="setAudioScope('chapter')" data-audioscope-btn="chapter" class="audioscope-btn py-2 px-2 rounded-lg text-xs font-bold transition-all">
-                        📑 Đọc cả chương
-                    </button>
-                </div>
-
-                <!-- Play / Pause / Stop -->
-                <div class="flex items-center gap-2">
-                    <button onclick="startOrToggleAudioFromSettings()" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-sm active:scale-95 transition-all">
-                        <span id="audioPlayIcon">▶</span>
-                        <span id="audioPlayLabel">Bắt đầu đọc</span>
-                    </button>
-                    <button id="audioStopBtn" onclick="stopAudio(true)" class="hidden py-2.5 px-3.5 rounded-xl surface-card border text-red-600 dark:text-red-400 font-bold text-xs sm:text-sm active:scale-95" style="border-color: var(--border-color);">
-                        ⏹ Dừng
-                    </button>
-                </div>
-
-                <!-- Speed & Accent -->
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-                    <div class="flex items-center gap-1">
-                        <span class="text-muted font-semibold">Tốc độ:</span>
-                        <div class="inline-flex surface-card p-0.5 rounded-lg border" style="border-color: var(--border-color);">
-                            <button onclick="setReadRate(0.7)" data-rate-btn="0.7" class="rate-btn px-2 py-1 rounded-md font-bold">0.7x</button>
-                            <button onclick="setReadRate(0.85)" data-rate-btn="0.85" class="rate-btn px-2 py-1 rounded-md font-bold">0.85x</button>
-                            <button onclick="setReadRate(1.0)" data-rate-btn="1.0" class="rate-btn px-2 py-1 rounded-md font-bold">1.0x</button>
-                        </div>
+            <div class="space-y-4 text-sm">
+                <!-- 🔊 AUDIO READER CONTROLS + BACKGROUND PLAYBACK -->
+                <div class="p-3.5 rounded-2xl subtle-bg border space-y-3" style="border-color: var(--border-color);">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                            🔊 Loa đọc truyện
+                        </label>
+                        <span id="settingsAudioStatus" class="text-[11px] font-semibold text-muted">Sẵn sàng</span>
                     </div>
-                    <div class="flex items-center gap-1">
+
+                    <!-- Scope: Current Page vs Full Chapter -->
+                    <div class="grid grid-cols-2 gap-1.5 surface-card p-1 rounded-xl border" style="border-color: var(--border-color);">
+                        <button onclick="setAudioScope('page')" data-audioscope-btn="page" class="audioscope-btn py-2 px-2 rounded-lg text-xs font-bold transition-all">
+                            📄 Đọc trang hiện tại
+                        </button>
+                        <button onclick="setAudioScope('chapter')" data-audioscope-btn="chapter" class="audioscope-btn py-2 px-2 rounded-lg text-xs font-bold transition-all">
+                            📑 Đọc cả chương
+                        </button>
+                    </div>
+
+                    <!-- Engine: Background Audio (Lock Screen) vs Device Offline -->
+                    <div>
+                        <div class="grid grid-cols-2 gap-1.5 surface-card p-1 rounded-xl border" style="border-color: var(--border-color);">
+                            <button onclick="setAudioEngine('bg')" data-audioengine-btn="bg" class="audioengine-btn py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all">
+                                🎧 Đọc nền (Khóa MH)
+                            </button>
+                            <button onclick="setAudioEngine('device')" data-audioengine-btn="device" class="audioengine-btn py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all">
+                                📱 Giọng máy (Offline)
+                            </button>
+                        </div>
+                        <p id="audioEngineHint" class="text-[11px] text-muted mt-1 leading-snug">
+                            Phát qua trình phát âm thanh thật để tiếp tục đọc khi khóa màn hình hoặc chuyển app (cần mạng).
+                        </p>
+                    </div>
+
+                    <!-- Play / Pause / Stop -->
+                    <div class="flex items-center gap-2">
+                        <button onclick="startOrToggleAudioFromSettings()" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-sm active:scale-95 transition-all">
+                            <span id="audioPlayIcon">▶</span>
+                            <span id="audioPlayLabel">Đọc trang hiện tại</span>
+                        </button>
+                        <button id="audioStopBtn" onclick="stopAudio(true)" class="hidden py-2.5 px-3.5 rounded-xl surface-card border text-red-600 dark:text-red-400 font-bold text-xs sm:text-sm active:scale-95" style="border-color: var(--border-color);">
+                            ⏹ Dừng
+                        </button>
+                    </div>
+
+                    <!-- Speed & Accent -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                        <div class="flex items-center gap-1">
+                            <span class="text-muted font-semibold">Tốc độ:</span>
+                            <div class="inline-flex surface-card p-0.5 rounded-lg border" style="border-color: var(--border-color);">
+                                <button onclick="setReadRate(0.7)" data-rate-btn="0.7" class="rate-btn px-2 py-1 rounded-md font-bold">0.7x</button>
+                                <button onclick="setReadRate(0.85)" data-rate-btn="0.85" class="rate-btn px-2 py-1 rounded-md font-bold">0.85x</button>
+                                <button onclick="setReadRate(1.0)" data-rate-btn="1.0" class="rate-btn px-2 py-1 rounded-md font-bold">1.0x</button>
+                            </div>
+                        </div>
                         <div class="inline-flex surface-card p-0.5 rounded-lg border" style="border-color: var(--border-color);">
                             <button onclick="setReadAccent('en-US')" data-accent-btn="en-US" class="accent-btn px-2 py-1 rounded-md font-bold">🇺🇸 Mỹ</button>
                             <button onclick="setReadAccent('en-GB')" data-accent-btn="en-GB" class="accent-btn px-2 py-1 rounded-md font-bold">🇬🇧 Anh</button>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- 3 Reading Scroll Modes -->
-            <div>
-                <label class="block text-xs font-semibold text-muted mb-1.5">Chế độ đọc sách</label>
-                <div class="grid grid-cols-3 gap-1 subtle-bg p-1 rounded-xl">
-                    <button onclick="setScrollMode('vertical')" data-scrollmode-btn="vertical" class="scrollmode-btn py-2 px-1.5 rounded-lg text-xs font-bold transition-all text-center">
-                        ↕️ Cuộn dọc
-                    </button>
-                    <button onclick="setScrollMode('horizontal')" data-scrollmode-btn="horizontal" class="scrollmode-btn py-2 px-1.5 rounded-lg text-xs font-bold transition-all text-center">
-                        ↔️ Cuộn ngang
-                    </button>
-                    <button onclick="setScrollMode('combined')" data-scrollmode-btn="combined" class="scrollmode-btn py-2 px-1.5 rounded-lg text-xs font-bold transition-all text-center">
-                        🔀 Kết hợp
-                    </button>
-                </div>
-                <p id="scrollModeHelpText" class="text-[11px] text-muted mt-1.5 leading-relaxed">
-                    Kéo xuống dưới để đọc liền mạch hết một chương.
-                </p>
-            </div>
-
-            <!-- Dictionary Language Mode -->
-            <div>
-                <label class="block text-xs font-semibold text-muted mb-1.5">Ngôn ngữ giải nghĩa khi tra từ</label>
-                <div class="grid grid-cols-3 gap-1 subtle-bg p-1 rounded-xl">
-                    <button onclick="setLangMode('both')" data-lang-btn="both" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Anh + Việt</button>
-                    <button onclick="setLangMode('en')" data-lang-btn="en" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Chỉ Anh</button>
-                    <button onclick="setLangMode('vi')" data-lang-btn="vi" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Chỉ Việt</button>
-                </div>
-            </div>
-
-            <!-- Theme Selector -->
-            <div>
-                <label class="block text-xs font-semibold text-muted mb-1.5">Màu nền bảo vệ mắt</label>
-                <div class="grid grid-cols-3 gap-2">
-                    <button onclick="setTheme('sepia')" id="themeSepiaBtn" class="py-2 rounded-xl border-2 text-xs font-semibold bg-[#FAF5E8] text-[#3B2F2F] transition-all">
-                        📜 Giấy kem
-                    </button>
-                    <button onclick="setTheme('light')" id="themeLightBtn" class="py-2 rounded-xl border-2 text-xs font-semibold bg-white text-slate-800 transition-all">
-                        ☀️ Sáng
-                    </button>
-                    <button onclick="setTheme('dark')" id="themeDarkBtn" class="py-2 rounded-xl border-2 text-xs font-semibold bg-[#13171F] text-slate-100 transition-all">
-                        🌙 Ban đêm
-                    </button>
-                </div>
-            </div>
-
-            <!-- Font Size & Line Spacing -->
-            <div class="grid grid-cols-2 gap-3">
+                <!-- 3 Reading Scroll Modes -->
                 <div>
-                    <label class="block text-xs font-semibold text-muted mb-1.5">Cỡ chữ</label>
-                    <div class="flex items-center justify-between subtle-bg rounded-xl p-1">
-                        <button onclick="changeFontSize(-2)" class="w-9 h-8 rounded-lg font-bold hover:bg-amber-500/20">A-</button>
-                        <span id="fontSizeLabel" class="text-xs font-bold">20px</span>
-                        <button onclick="changeFontSize(2)" class="w-9 h-8 rounded-lg font-bold hover:bg-amber-500/20">A+</button>
+                    <label class="block text-xs font-semibold text-muted mb-1.5">Chế độ đọc sách</label>
+                    <div class="grid grid-cols-3 gap-1 subtle-bg p-1 rounded-xl">
+                        <button onclick="setScrollMode('vertical')" data-scrollmode-btn="vertical" class="scrollmode-btn py-2 px-1.5 rounded-lg text-xs font-bold transition-all text-center">
+                            ↕️ Cuộn dọc
+                        </button>
+                        <button onclick="setScrollMode('horizontal')" data-scrollmode-btn="horizontal" class="scrollmode-btn py-2 px-1.5 rounded-lg text-xs font-bold transition-all text-center">
+                            ↔️ Cuộn ngang
+                        </button>
+                        <button onclick="setScrollMode('combined')" data-scrollmode-btn="combined" class="scrollmode-btn py-2 px-1.5 rounded-lg text-xs font-bold transition-all text-center">
+                            🔀 Kết hợp
+                        </button>
+                    </div>
+                    <p id="scrollModeHelpText" class="text-[11px] text-muted mt-1.5 leading-relaxed">
+                        Kéo xuống dưới để đọc liền mạch hết một chương.
+                    </p>
+                </div>
+
+                <!-- Dictionary Language Mode -->
+                <div>
+                    <label class="block text-xs font-semibold text-muted mb-1.5">Ngôn ngữ giải nghĩa khi tra từ</label>
+                    <div class="grid grid-cols-3 gap-1 subtle-bg p-1 rounded-xl">
+                        <button onclick="setLangMode('both')" data-lang-btn="both" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Anh + Việt</button>
+                        <button onclick="setLangMode('en')" data-lang-btn="en" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Chỉ Anh</button>
+                        <button onclick="setLangMode('vi')" data-lang-btn="vi" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Chỉ Việt</button>
                     </div>
                 </div>
+
+                <!-- Theme Selector -->
                 <div>
-                    <label class="block text-xs font-semibold text-muted mb-1.5">Giãn dòng</label>
-                    <div class="flex items-center justify-between subtle-bg rounded-xl p-1">
-                        <button onclick="setLineHeight(1.6)" id="lhCompactBtn" class="flex-1 h-8 rounded-lg text-xs font-semibold">Vừa</button>
-                        <button onclick="setLineHeight(1.9)" id="lhRelaxedBtn" class="flex-1 h-8 rounded-lg text-xs font-semibold">Thoáng</button>
+                    <label class="block text-xs font-semibold text-muted mb-1.5">Màu nền bảo vệ mắt</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setTheme('sepia')" id="themeSepiaBtn" class="py-2 rounded-xl border-2 text-xs font-semibold bg-[#FAF5E8] text-[#3B2F2F] transition-all">
+                            📜 Giấy kem
+                        </button>
+                        <button onclick="setTheme('light')" id="themeLightBtn" class="py-2 rounded-xl border-2 text-xs font-semibold bg-white text-slate-800 transition-all">
+                            ☀️ Sáng
+                        </button>
+                        <button onclick="setTheme('dark')" id="themeDarkBtn" class="py-2 rounded-xl border-2 text-xs font-semibold bg-[#13171F] text-slate-100 transition-all">
+                            🌙 Ban đêm
+                        </button>
                     </div>
                 </div>
-            </div>
 
-            <!-- Font Family -->
-            <div>
-                <label class="block text-xs font-semibold text-muted mb-1.5">Kiểu chữ</label>
-                <div class="grid grid-cols-2 gap-1.5 subtle-bg p-1 rounded-xl">
-                    <button onclick="setFontFamily('serif')" id="fontSerifBtn" class="py-1.5 rounded-lg text-xs font-semibold font-serif-book">Sách truyện (Serif)</button>
-                    <button onclick="setFontFamily('sans')" id="fontSansBtn" class="py-1.5 rounded-lg text-xs font-semibold font-sans-kid">Tròn dễ đọc (Sans)</button>
+                <!-- Font Size & Line Spacing -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-muted mb-1.5">Cỡ chữ</label>
+                        <div class="flex items-center justify-between subtle-bg rounded-xl p-1">
+                            <button onclick="changeFontSize(-2)" class="w-9 h-8 rounded-lg font-bold hover:bg-amber-500/20">A-</button>
+                            <span id="fontSizeLabel" class="text-xs font-bold">20px</span>
+                            <button onclick="changeFontSize(2)" class="w-9 h-8 rounded-lg font-bold hover:bg-amber-500/20">A+</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted mb-1.5">Giãn dòng</label>
+                        <div class="flex items-center justify-between subtle-bg rounded-xl p-1">
+                            <button onclick="setLineHeight(1.6)" id="lhCompactBtn" class="flex-1 h-8 rounded-lg text-xs font-semibold">Vừa</button>
+                            <button onclick="setLineHeight(1.9)" id="lhRelaxedBtn" class="flex-1 h-8 rounded-lg text-xs font-semibold">Thoáng</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Font Family -->
+                <div>
+                    <label class="block text-xs font-semibold text-muted mb-1.5">Kiểu chữ</label>
+                    <div class="grid grid-cols-2 gap-1.5 subtle-bg p-1 rounded-xl">
+                        <button onclick="setFontFamily('serif')" id="fontSerifBtn" class="py-1.5 rounded-lg text-xs font-semibold font-serif-book">Sách truyện (Serif)</button>
+                        <button onclick="setFontFamily('sans')" id="fontSansBtn" class="py-1.5 rounded-lg text-xs font-semibold font-sans-kid">Tròn dễ đọc (Sans)</button>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ==================== FLOATING SELECTION ACTION BUTTON ==================== -->
-    <div id="selectionActionBtn" class="hidden fixed z-40 bottom-10 left-1/2 -translate-x-1/2 sm:bottom-auto sm:left-auto sm:translate-x-0 animate-pop">
-        <button onclick="lookupSelectedPhrase()" class="flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-sm shadow-xl border-2 border-white/30 active:scale-95 transition-transform">
+    <!-- ==================== FLOATING SELECTION ACTION BUTTON (CENTERED WITHOUT TRANSFORM CONFLICT) ==================== -->
+    <div id="selectionActionBtn" class="hidden fixed z-40 left-0 right-0 bottom-10 flex justify-center pointer-events-none px-4">
+        <button onclick="lookupSelectedPhrase()" class="pointer-events-auto flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-sm shadow-xl border-2 border-white/30 active:scale-95 transition-transform animate-pop">
             <span>✨</span>
             <span>Tra cụm từ / câu này</span>
         </button>
@@ -533,81 +545,81 @@
         <div id="tocList" class="flex-1 overflow-y-auto p-3.5 space-y-2"></div>
     </aside>
 
-    <!-- ==================== WORD & PHRASE LOOKUP POPUP ==================== -->
-    <div id="lookupBackdrop" onclick="closeLookupPopup()" class="hidden fixed inset-0 bg-black/25 backdrop-blur-[1px] z-40 transition-opacity"></div>
+    <!-- ==================== WORD & PHRASE LOOKUP POPUP (FIXED FLEX OVERLAY) ==================== -->
+    <div id="lookupOverlay" onclick="if (event.target === this) closeLookupPopup()" class="hidden fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px] flex items-end sm:items-center justify-center sm:p-4">
+        <div id="lookupPopup" class="w-full sm:max-w-xl surface-card border-t sm:border rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 sm:p-6 max-h-[82dvh] overflow-y-auto animate-pop" style="padding-bottom: calc(20px + env(safe-area-inset-bottom));">
+            <div class="w-12 h-1.5 rounded-full subtle-bg mx-auto mb-4 sm:hidden"></div>
 
-    <div id="lookupPopup" class="hidden fixed z-50 bottom-0 left-0 right-0 sm:bottom-6 sm:left-1/2 sm:-translate-x-1/2 sm:w-[92%] sm:max-w-xl surface-card border-t sm:border rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 sm:p-6 max-h-[82dvh] overflow-y-auto animate-pop" style="padding-bottom: calc(20px + env(safe-area-inset-bottom));">
-        <div class="w-12 h-1.5 rounded-full subtle-bg mx-auto mb-4 sm:hidden"></div>
-
-        <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h3 id="popupTerm" class="text-xl sm:text-2xl font-extrabold text-amber-600 dark:text-amber-400 break-words" style="font-family: 'Nunito', sans-serif;">word</h3>
-                    <span id="popupPos" class="hidden px-2.5 py-0.5 rounded-lg text-xs font-bold subtle-bg text-muted"></span>
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 id="popupTerm" class="text-xl sm:text-2xl font-extrabold text-amber-600 dark:text-amber-400 break-words" style="font-family: 'Nunito', sans-serif;">word</h3>
+                        <span id="popupPos" class="hidden px-2.5 py-0.5 rounded-lg text-xs font-bold subtle-bg text-muted"></span>
+                    </div>
+                    <p id="popupIpa" class="text-sm text-muted font-mono mt-0.5"></p>
                 </div>
-                <p id="popupIpa" class="text-sm text-muted font-mono mt-0.5"></p>
-            </div>
-            <button onclick="closeLookupPopup()" class="p-2 rounded-xl subtle-bg hover:bg-amber-500/20 text-muted shrink-0">✕</button>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 mt-3.5 pb-4 border-b" style="border-color: var(--border-color);">
-            <button onclick="speakCurrentTerm(1.0)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold text-xs sm:text-sm active:scale-95">
-                <span>🔊</span> Đọc chuẩn
-            </button>
-            <button onclick="speakCurrentTerm(0.68)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl subtle-bg hover:bg-amber-500/20 font-semibold text-xs sm:text-sm active:scale-95">
-                <span>🐢</span> Đọc chậm
-            </button>
-            <button id="saveVocabBtn" onclick="toggleSaveCurrentTerm()" class="ml-auto flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-bold text-xs sm:text-sm active:scale-95" style="border-color: var(--border-color);">
-                <span id="saveVocabIcon">☆</span> <span id="saveVocabText">Lưu từ</span>
-            </button>
-        </div>
-
-        <div class="flex items-center justify-between mt-3 mb-3">
-            <span class="text-xs font-semibold text-muted">Hiển thị nghĩa:</span>
-            <div class="flex items-center subtle-bg p-0.5 rounded-xl text-[11px] font-bold">
-                <button onclick="setLangMode('both')" data-lang-btn="both" class="lang-btn px-2.5 py-1 rounded-lg">Anh + Việt</button>
-                <button onclick="setLangMode('en')" data-lang-btn="en" class="lang-btn px-2.5 py-1 rounded-lg">Chỉ Anh</button>
-                <button onclick="setLangMode('vi')" data-lang-btn="vi" class="lang-btn px-2.5 py-1 rounded-lg">Chỉ Việt</button>
-            </div>
-        </div>
-
-        <div id="popupLoading" class="py-6 flex flex-col items-center justify-center gap-2.5">
-            <div class="w-8 h-8 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin"></div>
-            <p class="text-xs sm:text-sm text-muted font-medium">Đang tìm nghĩa dễ hiểu cho bé...</p>
-        </div>
-
-        <div id="popupError" class="hidden py-4 px-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm text-center">
-            <p id="popupErrorText">Không thể kết nối lúc này. Bé kiểm tra mạng rồi thử bấm lại nhé!</p>
-            <button onclick="retryCurrentLookup()" class="mt-2 px-4 py-1.5 rounded-xl bg-red-500 text-white text-xs font-bold">Thử lại</button>
-        </div>
-
-        <div id="popupResult" class="hidden space-y-3.5">
-            <div id="popupViBox" class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-1">🇻🇳 Nghĩa tiếng Việt</div>
-                <p id="popupViMeaning" class="text-base sm:text-lg font-bold leading-snug"></p>
+                <button onclick="closeLookupPopup()" class="p-2 rounded-xl subtle-bg hover:bg-amber-500/20 text-muted shrink-0">✕</button>
             </div>
 
-            <div id="popupEnBox" class="p-3.5 rounded-2xl subtle-bg border" style="border-color: var(--border-color);">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-muted mb-1">🇬🇧 Giải nghĩa tiếng Anh</div>
-                <p id="popupEnMeaning" class="text-sm sm:text-base leading-relaxed font-medium"></p>
-            </div>
-
-            <div id="popupNoteBox" class="hidden p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs sm:text-sm">
-                <span class="font-bold text-emerald-700 dark:text-emerald-400">✨ Ví dụ / Ghi chú: </span>
-                <span id="popupNoteText"></span>
-            </div>
-
-            <div id="translateSentenceWrapper" class="pt-1">
-                <button onclick="translateContainingSentence()" class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-amber-500/50 hover:bg-amber-500/10 text-amber-700 dark:text-amber-400 font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99]">
-                    <span>📖</span>
-                    <span>Dịch cả câu chứa từ này</span>
+            <div class="flex flex-wrap items-center gap-2 mt-3.5 pb-4 border-b" style="border-color: var(--border-color);">
+                <button onclick="speakCurrentTerm(1.0)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold text-xs sm:text-sm active:scale-95">
+                    <span>🔊</span> Đọc chuẩn
                 </button>
+                <button onclick="speakCurrentTerm(0.68)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl subtle-bg hover:bg-amber-500/20 font-semibold text-xs sm:text-sm active:scale-95">
+                    <span>🐢</span> Đọc chậm
+                </button>
+                <button id="saveVocabBtn" onclick="toggleSaveCurrentTerm()" class="ml-auto flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-bold text-xs sm:text-sm active:scale-95" style="border-color: var(--border-color);">
+                    <span id="saveVocabIcon">☆</span> <span id="saveVocabText">Lưu từ</span>
+                </button>
+            </div>
+
+            <div class="flex items-center justify-between mt-3 mb-3">
+                <span class="text-xs font-semibold text-muted">Hiển thị nghĩa:</span>
+                <div class="flex items-center subtle-bg p-0.5 rounded-xl text-[11px] font-bold">
+                    <button onclick="setLangMode('both')" data-lang-btn="both" class="lang-btn px-2.5 py-1 rounded-lg">Anh + Việt</button>
+                    <button onclick="setLangMode('en')" data-lang-btn="en" class="lang-btn px-2.5 py-1 rounded-lg">Chỉ Anh</button>
+                    <button onclick="setLangMode('vi')" data-lang-btn="vi" class="lang-btn px-2.5 py-1 rounded-lg">Chỉ Việt</button>
+                </div>
+            </div>
+
+            <div id="popupLoading" class="py-6 flex flex-col items-center justify-center gap-2.5">
+                <div class="w-8 h-8 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin"></div>
+                <p class="text-xs sm:text-sm text-muted font-medium">Đang tìm nghĩa dễ hiểu cho bé...</p>
+            </div>
+
+            <div id="popupError" class="hidden py-4 px-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm text-center">
+                <p id="popupErrorText">Không thể kết nối lúc này. Bé kiểm tra mạng rồi thử bấm lại nhé!</p>
+                <button onclick="retryCurrentLookup()" class="mt-2 px-4 py-1.5 rounded-xl bg-red-500 text-white text-xs font-bold">Thử lại</button>
+            </div>
+
+            <div id="popupResult" class="hidden space-y-3.5">
+                <div id="popupViBox" class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-1">🇻🇳 Nghĩa tiếng Việt</div>
+                    <p id="popupViMeaning" class="text-base sm:text-lg font-bold leading-snug"></p>
+                </div>
+
+                <div id="popupEnBox" class="p-3.5 rounded-2xl subtle-bg border" style="border-color: var(--border-color);">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-muted mb-1">🇬🇧 Giải nghĩa tiếng Anh</div>
+                    <p id="popupEnMeaning" class="text-sm sm:text-base leading-relaxed font-medium"></p>
+                </div>
+
+                <div id="popupNoteBox" class="hidden p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs sm:text-sm">
+                    <span class="font-bold text-emerald-700 dark:text-emerald-400">✨ Ví dụ / Ghi chú: </span>
+                    <span id="popupNoteText"></span>
+                </div>
+
+                <div id="translateSentenceWrapper" class="pt-1">
+                    <button onclick="translateContainingSentence()" class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-amber-500/50 hover:bg-amber-500/10 text-amber-700 dark:text-amber-400 font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99]">
+                        <span>📖</span>
+                        <span>Dịch cả câu chứa từ này</span>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- ==================== LIBRARY, UPLOAD & READING HISTORY MODAL ==================== -->
-    <div id="libraryModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/45 backdrop-blur-sm">
+    <div id="libraryModal" onclick="if (event.target === this) closeLibraryModal()" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/45 backdrop-blur-sm">
         <div class="surface-card border rounded-3xl shadow-2xl w-full max-w-lg max-h-[88dvh] overflow-y-auto p-5 sm:p-6 animate-pop">
             <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color: var(--border-color);">
                 <h2 class="text-lg sm:text-xl font-extrabold flex items-center gap-2" style="font-family: 'Nunito', sans-serif;">
@@ -616,7 +628,6 @@
                 <button onclick="closeLibraryModal()" class="p-2 rounded-xl subtle-bg hover:bg-amber-500/20 text-muted">✕</button>
             </div>
 
-            <!-- Upload Dropzone -->
             <div class="mb-5">
                 <label for="fileInput" class="block cursor-pointer border-2 border-dashed border-amber-500/60 hover:border-amber-500 hover:bg-amber-500/5 rounded-2xl p-5 text-center transition-all">
                     <div class="text-3xl mb-1.5">📂</div>
@@ -638,7 +649,6 @@
                 </div>
             </div>
 
-            <!-- Saved Uploaded Books & Reading History -->
             <div class="mb-5">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-2.5 flex items-center justify-between">
                     <span>🕒 Sách đã tải &amp; Lịch sử đọc</span>
@@ -647,7 +657,6 @@
                 <div id="savedBooksList" class="space-y-2.5"></div>
             </div>
 
-            <!-- Built-in Sample Stories -->
             <div>
                 <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-2.5">
                     ✨ Truyện tiếng Anh mẫu có sẵn
@@ -687,9 +696,11 @@
         <div id="vocabList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
     </aside>
 
-    <!-- ==================== TOAST NOTIFICATION ==================== -->
-    <div id="toastNotification" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs sm:text-sm font-semibold shadow-xl text-center animate-pop">
-        Thông báo
+    <!-- ==================== CENTERED TOAST NOTIFICATION ==================== -->
+    <div id="toastWrapper" class="hidden fixed top-16 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
+        <div id="toastNotification" class="max-w-[90vw] px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs sm:text-sm font-semibold shadow-xl text-center animate-pop">
+            Thông báo
+        </div>
     </div>
 
     <!-- ==================== APPLICATION SCRIPT ==================== -->
@@ -731,7 +742,6 @@
                     tx.onerror = () => reject(tx.error);
                 });
             } catch (e) {
-                console.warn('Could not persist book to IndexedDB:', e);
                 return false;
             }
         }
@@ -790,7 +800,6 @@
                 existing.currentChapter = currentChapter;
                 existing.lastReadAt = Date.now();
                 await saveBookToDB(existing);
-                // Refresh in-memory list
                 const idx = state.savedBooks.findIndex(b => b.id === bookId);
                 if (idx >= 0) {
                     state.savedBooks[idx].currentPage = currentPage;
@@ -891,8 +900,9 @@
             book: null,
             savedBooks: [],
             hudVisible: false,
-            scrollMode: localStorage.getItem('mr_scrollMode') || 'vertical', // 'vertical' | 'horizontal' | 'combined'
-            audioScope: localStorage.getItem('mr_audioScope') || 'page',     // 'page' | 'chapter'
+            scrollMode: localStorage.getItem('mr_scrollMode') || 'vertical',
+            audioScope: localStorage.getItem('mr_audioScope') || 'page',
+            audioEngine: localStorage.getItem('mr_audioEngine') || 'bg', // 'bg' (HTML5 Audio) | 'device' (speechSynthesis)
             currentPage: 0,
             currentChapter: 0,
             readRate: parseFloat(localStorage.getItem('mr_readRate')) || 0.85,
@@ -914,9 +924,11 @@
         const audioState = {
             isPlaying: false,
             isPaused: false,
+            activeEngine: 'bg',
             queue: [],
             index: 0,
-            sessionId: 0
+            sessionId: 0,
+            urlAttempt: 0
         };
 
         let hudPressTimer = null;
@@ -926,7 +938,7 @@
         let isProgrammaticScroll = false;
         let trackScrollTimer = null;
 
-        // ==================== INITIALIZATION (AUTO-RESTORE LAST BOOK) ====================
+        // ==================== INITIALIZATION ====================
         window.onload = async function() {
             applyTheme(state.theme);
             applyLangModeUI();
@@ -934,6 +946,7 @@
             applyAudioControlsUI();
             applyScrollModeUI();
             renderVocabList();
+            setupBackgroundAudioEvents();
             setupReaderInteractions();
             setupSelectionListener();
 
@@ -946,13 +959,12 @@
                 if (state.scrollMode !== 'vertical') alignSwipeTrack(false);
             });
 
-            // Lưu ngay khi người dùng thoát app hoặc chuyển sang app khác trên iPhone/iPad
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'hidden') saveBookProgress();
             });
             window.addEventListener('pagehide', () => saveBookProgress());
 
-            // Tải danh sách sách đã lưu từ IndexedDB & mở lại đúng cuốn đang đọc dở
+            // Tải sách đã lưu & mở lại đúng cuốn đang đọc dở
             state.savedBooks = await getAllBooksFromDB();
             const lastBookId = localStorage.getItem('mr_lastBookId');
             let restored = false;
@@ -979,9 +991,8 @@
                 }
             }
 
-            // Gợi ý nhanh 1 lần cách mở thanh công cụ
             setTimeout(() => {
-                showToast('💡 Nhấn giữ màn hình để mở thanh công cụ • Chạm vào từ để tra nghĩa', 3800);
+                showToast('💡 Nhấn giữ màn hình để mở thanh công cụ • Chạm vào từ để tra nghĩa', 3600);
             }, 600);
         };
 
@@ -997,7 +1008,7 @@
             setHudVisible(!state.hudVisible);
         }
 
-        // ==================== BOOK STRUCTURING (CHAPTERS & PAGES) ====================
+        // ==================== BOOK STRUCTURING ====================
         function buildBookData(id, title, source, chapters, isUploaded = false) {
             const cleanChapters = chapters
                 .map((ch, idx) => ({
@@ -1032,14 +1043,7 @@
                 ch.pageCount = chPages.length;
             });
 
-            return {
-                id,
-                title,
-                source,
-                isUploaded,
-                chapters: cleanChapters,
-                pages
-            };
+            return { id, title, source, isUploaded, chapters: cleanChapters, pages };
         }
 
         function detectChaptersFromParagraphs(paragraphs) {
@@ -1068,9 +1072,7 @@
                 chapters.push({ title: currentTitle, paragraphs: currentParas });
             }
 
-            if (foundExplicit >= 1 && chapters.length >= 1) {
-                return chapters;
-            }
+            if (foundExplicit >= 1 && chapters.length >= 1) return chapters;
 
             const grouped = [];
             const chunkSize = 12;
@@ -1097,7 +1099,6 @@
 
         function openSavedBookObject(savedRecord, showNotify = true) {
             stopAudio(false);
-            // Đảm bảo tương thích cấu trúc đầy đủ
             state.book = {
                 id: savedRecord.id,
                 title: savedRecord.title,
@@ -1123,11 +1124,8 @@
 
         async function openSavedBookById(bookId) {
             const found = state.savedBooks.find(b => b.id === bookId) || await getBookFromDB(bookId);
-            if (found) {
-                openSavedBookObject(found, true);
-            } else {
-                showToast('Không tìm thấy tệp sách này.');
-            }
+            if (found) openSavedBookObject(found, true);
+            else showToast('Không tìm thấy tệp sách này.');
         }
 
         async function removeSavedBook(event, bookId) {
@@ -1138,11 +1136,8 @@
             localStorage.setItem('mr_progress_v1', JSON.stringify(state.progressMap));
 
             if (state.book && state.book.id === bookId) {
-                if (state.savedBooks.length > 0) {
-                    openSavedBookObject(state.savedBooks[0], false);
-                } else {
-                    loadSampleStory(0, false);
-                }
+                if (state.savedBooks.length > 0) openSavedBookObject(state.savedBooks[0], false);
+                else loadSampleStory(0, false);
             }
             renderSavedBooksList();
             showToast('Đã xóa sách khỏi lịch sử');
@@ -1186,7 +1181,7 @@
             }
         }
 
-        // ==================== 3 SCROLL MODES: VERTICAL / HORIZONTAL / COMBINED ====================
+        // ==================== 3 SCROLL MODES ====================
         function setScrollMode(mode) {
             if (state.scrollMode === mode) return;
             stopAudio(false);
@@ -1231,7 +1226,7 @@
             return state.scrollMode === 'horizontal';
         }
 
-        // ==================== PURE FULL-SCREEN VIEWPORT RENDERING (NO SPEAKER ICONS) ====================
+        // ==================== FULL-SCREEN VIEWPORT RENDERING ====================
         function renderCleanParagraphsHtml(paragraphs, chapterParaIndices = null) {
             return paragraphs.map((paraText, idx) => {
                 const chParaIdx = chapterParaIndices ? chapterParaIndices[idx] : idx;
@@ -1369,7 +1364,6 @@
             document.getElementById('hudChapterTitle').textContent = chapterTitle;
             document.getElementById('tocBookMeta').textContent = `${state.book.title} (${state.book.chapters.length} chương)`;
 
-            // Ultra-thin bottom full-screen status bar
             document.getElementById('miniStatusChapter').textContent = chapterTitle;
             document.getElementById('miniStatusProgress').textContent = usePages
                 ? `Trang ${currentIdx + 1} / ${totalUnits}`
@@ -1418,7 +1412,7 @@
                 .replace(/>/g, '&gt;');
         }
 
-        // ==================== NAVIGATION & TABLE OF CONTENTS (MỤC LỤC) ====================
+        // ==================== NAVIGATION & MỤC LỤC ====================
         function prevUnit() {
             stopAudio(false);
             if (!state.book) return;
@@ -1588,10 +1582,154 @@
             }).join('');
         }
 
-        // ==================== AUDIO READER (IN SETTINGS: CURRENT PAGE OR FULL CHAPTER) ====================
+        // ==================== BACKGROUND AUDIO READER (HTML5 AUDIO + MEDIA SESSION + OFFLINE FALLBACK) ====================
+        function getBgAudioElement() {
+            return document.getElementById('bgAudioPlayer');
+        }
+
+        function buildTtsUrl(text, attempt = 0) {
+            const lang = state.readAccent === 'en-GB' ? 'en-GB' : 'en-US';
+            const q = encodeURIComponent(text);
+            if (attempt === 0) {
+                return `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${q}`;
+            }
+            return `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=${lang}&client=gtx&q=${q}`;
+        }
+
+        function splitTextToChunks(text, maxLen = 155) {
+            const chunks = [];
+            const sentences = text.match(/[^.!?]+[.!?]*["”']?/g) || [text];
+
+            for (const rawSentence of sentences) {
+                const s = rawSentence.replace(/\s+/g, ' ').trim();
+                if (!s) continue;
+                if (s.length <= maxLen) {
+                    chunks.push(s);
+                    continue;
+                }
+                // Tách tiếp câu quá dài theo dấu phẩy hoặc khoảng trắng
+                const clauses = s.split(/(?<=[,;:\-—])\s+/);
+                let buf = '';
+                for (const clause of clauses) {
+                    if ((buf + ' ' + clause).trim().length <= maxLen) {
+                        buf = (buf + ' ' + clause).trim();
+                    } else {
+                        if (buf) chunks.push(buf);
+                        if (clause.length <= maxLen) {
+                            buf = clause;
+                        } else {
+                            const words = clause.split(/\s+/);
+                            buf = '';
+                            for (const w of words) {
+                                if ((buf + ' ' + w).trim().length <= maxLen) {
+                                    buf = (buf + ' ' + w).trim();
+                                } else {
+                                    if (buf) chunks.push(buf);
+                                    buf = w;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (buf) chunks.push(buf);
+            }
+            return chunks;
+        }
+
+        function setupBackgroundAudioEvents() {
+            const el = getBgAudioElement();
+            if (!el) return;
+
+            const applySpeed = () => {
+                try {
+                    el.preservesPitch = true;
+                    el.webkitPreservesPitch = true;
+                    el.playbackRate = state.readRate;
+                } catch (e) {}
+            };
+
+            el.addEventListener('loadedmetadata', applySpeed);
+            el.addEventListener('playing', () => {
+                applySpeed();
+                updateMediaSessionState('playing');
+            });
+            el.addEventListener('pause', () => {
+                if (!audioState.isPlaying) updateMediaSessionState('paused');
+            });
+
+            el.addEventListener('ended', () => {
+                if (!audioState.isPlaying || audioState.activeEngine !== 'bg') return;
+                audioState.index++;
+                audioState.urlAttempt = 0;
+                speakNextInQueue(audioState.sessionId);
+            });
+
+            el.addEventListener('error', () => {
+                if (!audioState.isPlaying || audioState.activeEngine !== 'bg') return;
+                if (audioState.urlAttempt === 0) {
+                    // Thử máy chủ dự phòng
+                    audioState.urlAttempt = 1;
+                    speakNextInQueue(audioState.sessionId);
+                } else {
+                    // Nếu mất mạng hoặc bị chặn, tự chuyển sang giọng đọc có sẵn trên máy
+                    audioState.activeEngine = 'device';
+                    audioState.urlAttempt = 0;
+                    showToast('Mạng không ổn định — đang chuyển sang giọng đọc trên máy');
+                    speakNextInQueue(audioState.sessionId);
+                }
+            });
+        }
+
+        function updateMediaSessionMetadata() {
+            if (!('mediaSession' in navigator) || !state.book) return;
+            try {
+                const chTitle = state.book.chapters[state.currentChapter]?.title || `Chương ${state.currentChapter + 1}`;
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: chTitle,
+                    artist: state.book.title,
+                    album: 'MagicReader - Đọc Sách Tiếng Anh',
+                    artwork: [{ src: 'logo.png?v=2', sizes: '512x512', type: 'image/png' }]
+                });
+
+                navigator.mediaSession.setActionHandler('play', () => resumeAudio());
+                navigator.mediaSession.setActionHandler('pause', () => pauseAudio());
+                navigator.mediaSession.setActionHandler('stop', () => stopAudio(false));
+                navigator.mediaSession.setActionHandler('previoustrack', () => skipAudioSentence(-1));
+                navigator.mediaSession.setActionHandler('nexttrack', () => skipAudioSentence(1));
+            } catch (e) {}
+        }
+
+        function updateMediaSessionState(playbackState) {
+            if (!('mediaSession' in navigator)) return;
+            try {
+                navigator.mediaSession.playbackState = playbackState;
+            } catch (e) {}
+        }
+
+        function skipAudioSentence(delta) {
+            if (!audioState.queue.length) return;
+            const nextIdx = Math.max(0, Math.min(audioState.queue.length - 1, audioState.index + delta));
+            audioState.index = nextIdx;
+            audioState.urlAttempt = 0;
+            audioState.isPlaying = true;
+            audioState.isPaused = false;
+            updateAudioButtonsUI();
+            speakNextInQueue(audioState.sessionId);
+        }
+
         function setAudioScope(scope) {
             state.audioScope = scope;
             localStorage.setItem('mr_audioScope', scope);
+            applyAudioControlsUI();
+            if (audioState.isPlaying || audioState.isPaused) {
+                stopAudio(false);
+                startAudioReading();
+            }
+        }
+
+        function setAudioEngine(engine) {
+            state.audioEngine = engine;
+            localStorage.setItem('mr_audioEngine', engine);
             applyAudioControlsUI();
             if (audioState.isPlaying || audioState.isPaused) {
                 stopAudio(false);
@@ -1616,13 +1754,10 @@
             if (!state.book) return [];
             const queue = [];
 
-            const pushParagraphSentences = (text, pageIdx, chapterIdx, chParaIdx) => {
-                const rawSentences = text.match(/[^.!?]+[.!?]*["”']?/g) || [text];
-                rawSentences.forEach(s => {
-                    const clean = s.replace(/\s+/g, ' ').trim();
-                    if (clean.length > 0) {
-                        queue.push({ pageIdx, chapterIdx, chParaIdx, text: clean });
-                    }
+            const pushParagraphChunks = (text, pageIdx, chapterIdx, chParaIdx) => {
+                const chunks = splitTextToChunks(text, 155);
+                chunks.forEach(chunk => {
+                    queue.push({ pageIdx, chapterIdx, chParaIdx, text: chunk });
                 });
             };
 
@@ -1631,10 +1766,9 @@
                 if (!page) return [];
                 page.paragraphs.forEach((para, idx) => {
                     const chParaIdx = page.chapterParaIndices ? page.chapterParaIndices[idx] : idx;
-                    pushParagraphSentences(para, state.currentPage, page.chapterIndex, chParaIdx);
+                    pushParagraphChunks(para, state.currentPage, page.chapterIndex, chParaIdx);
                 });
             } else {
-                // Đọc cả chương hiện tại
                 const chIdx = state.currentChapter;
                 const chPages = state.book.pages
                     .map((p, pageIdx) => ({ p, pageIdx }))
@@ -1643,7 +1777,7 @@
                 chPages.forEach(({ p, pageIdx }) => {
                     p.paragraphs.forEach((para, idx) => {
                         const chParaIdx = p.chapterParaIndices ? p.chapterParaIndices[idx] : idx;
-                        pushParagraphSentences(para, pageIdx, chIdx, chParaIdx);
+                        pushParagraphChunks(para, pageIdx, chIdx, chParaIdx);
                     });
                 });
             }
@@ -1666,10 +1800,6 @@
         }
 
         function toggleAudioPlayPause() {
-            if (!('speechSynthesis' in window)) {
-                showToast('Trình duyệt trên máy chưa hỗ trợ đọc giọng nói.');
-                return;
-            }
             if (audioState.isPlaying) {
                 pauseAudio();
             } else if (audioState.isPaused && audioState.queue.length > 0) {
@@ -1680,20 +1810,22 @@
         }
 
         function startAudioReading() {
-            if (!('speechSynthesis' in window)) {
-                showToast('Trình duyệt trên máy chưa hỗ trợ đọc giọng nói.');
-                return;
-            }
             const queue = buildAudioQueue();
             if (queue.length === 0) return;
 
             audioState.sessionId++;
-            window.speechSynthesis.cancel();
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            const bgEl = getBgAudioElement();
+            if (bgEl) bgEl.pause();
 
             audioState.queue = queue;
             audioState.index = 0;
+            audioState.urlAttempt = 0;
+            audioState.activeEngine = (state.audioEngine === 'bg' && navigator.onLine !== false) ? 'bg' : 'device';
             audioState.isPlaying = true;
             audioState.isPaused = false;
+
+            updateMediaSessionMetadata();
             updateAudioButtonsUI();
             speakNextInQueue(audioState.sessionId);
         }
@@ -1705,6 +1837,7 @@
                 clearReadingHighlight();
                 audioState.isPlaying = false;
                 audioState.isPaused = false;
+                updateMediaSessionState('none');
                 updateAudioButtonsUI();
                 showToast(state.audioScope === 'chapter' ? 'Đã đọc xong cả chương!' : 'Đã đọc xong trang hiện tại!');
                 return;
@@ -1712,7 +1845,7 @@
 
             const item = audioState.queue[audioState.index];
 
-            // Nếu đang ở chế độ Cuộn ngang và đang đọc cả chương -> tự lật trang theo giọng đọc
+            // Tự lật trang nếu đang ở chế độ Cuộn ngang và đang đọc cả chương
             if (isHorizontalPageMode() && item.pageIdx !== state.currentPage) {
                 state.currentPage = item.pageIdx;
                 syncChapterFromPage();
@@ -1722,6 +1855,35 @@
             }
 
             highlightParagraph(item.pageIdx, item.chParaIdx);
+            updateMediaSessionMetadata();
+
+            if (audioState.activeEngine === 'bg') {
+                const bgEl = getBgAudioElement();
+                bgEl.src = buildTtsUrl(item.text, audioState.urlAttempt);
+                bgEl.playbackRate = state.readRate;
+                const playPromise = bgEl.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => {
+                        if (sessionId !== audioState.sessionId || !audioState.isPlaying) return;
+                        if (audioState.urlAttempt === 0) {
+                            audioState.urlAttempt = 1;
+                            speakNextInQueue(sessionId);
+                        } else {
+                            audioState.activeEngine = 'device';
+                            audioState.urlAttempt = 0;
+                            speakNextInQueue(sessionId);
+                        }
+                    });
+                }
+                return;
+            }
+
+            // Chế độ Giọng máy (Offline)
+            if (!('speechSynthesis' in window)) {
+                stopAudio(false);
+                showToast('Thiết bị không hỗ trợ giọng đọc ngoại tuyến.');
+                return;
+            }
 
             const utter = new SpeechSynthesisUtterance(item.text);
             utter.lang = state.readAccent;
@@ -1746,10 +1908,18 @@
         }
 
         function pauseAudio() {
-            audioState.sessionId++;
-            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
             audioState.isPlaying = false;
             audioState.isPaused = true;
+
+            if (audioState.activeEngine === 'bg') {
+                const bgEl = getBgAudioElement();
+                if (bgEl) bgEl.pause();
+            } else {
+                audioState.sessionId++;
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            }
+
+            updateMediaSessionState('paused');
             updateAudioButtonsUI();
         }
 
@@ -1758,27 +1928,47 @@
                 startAudioReading();
                 return;
             }
-            audioState.sessionId++;
             audioState.isPlaying = true;
             audioState.isPaused = false;
             updateAudioButtonsUI();
+
+            if (audioState.activeEngine === 'bg') {
+                const bgEl = getBgAudioElement();
+                if (bgEl && bgEl.src && !bgEl.ended) {
+                    bgEl.playbackRate = state.readRate;
+                    bgEl.play().catch(() => speakNextInQueue(audioState.sessionId));
+                    updateMediaSessionState('playing');
+                    return;
+                }
+            }
+
+            audioState.sessionId++;
             speakNextInQueue(audioState.sessionId);
         }
 
         function stopAudio(showNotify = false) {
             audioState.sessionId++;
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            const bgEl = getBgAudioElement();
+            if (bgEl) {
+                bgEl.pause();
+                bgEl.removeAttribute('src');
+                bgEl.load();
+            }
             audioState.isPlaying = false;
             audioState.isPaused = false;
             audioState.queue = [];
             audioState.index = 0;
+            audioState.urlAttempt = 0;
             clearReadingHighlight();
+            updateMediaSessionState('none');
             updateAudioButtonsUI();
             if (showNotify) showToast('Đã dừng đọc');
         }
 
         function highlightParagraph(pageIdx, chParaIdx) {
             clearReadingHighlight();
+            if (document.visibilityState === 'hidden') return;
             let scope = document.getElementById('storyContent');
             if (state.scrollMode !== 'vertical') {
                 const slideIdx = isHorizontalPageMode() ? pageIdx : state.currentChapter;
@@ -1836,8 +2026,13 @@
             localStorage.setItem('mr_readRate', rate);
             applyAudioControlsUI();
             if (audioState.isPlaying) {
-                pauseAudio();
-                resumeAudio();
+                if (audioState.activeEngine === 'bg') {
+                    const bgEl = getBgAudioElement();
+                    if (bgEl) bgEl.playbackRate = state.readRate;
+                } else {
+                    pauseAudio();
+                    resumeAudio();
+                }
             }
         }
 
@@ -1846,14 +2041,25 @@
             localStorage.setItem('mr_readAccent', accent);
             applyAudioControlsUI();
             if (audioState.isPlaying) {
-                pauseAudio();
-                resumeAudio();
+                if (audioState.activeEngine === 'bg') {
+                    audioState.urlAttempt = 0;
+                    speakNextInQueue(audioState.sessionId);
+                } else {
+                    pauseAudio();
+                    resumeAudio();
+                }
             }
         }
 
         function applyAudioControlsUI() {
             document.querySelectorAll('.audioscope-btn').forEach(btn => {
                 const isActive = btn.getAttribute('data-audioscope-btn') === state.audioScope;
+                btn.classList.toggle('bg-amber-500', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('text-muted', !isActive);
+            });
+            document.querySelectorAll('.audioengine-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-audioengine-btn') === state.audioEngine;
                 btn.classList.toggle('bg-amber-500', isActive);
                 btn.classList.toggle('text-white', isActive);
                 btn.classList.toggle('text-muted', !isActive);
@@ -1870,10 +2076,17 @@
                 btn.classList.toggle('text-white', isActive);
                 btn.classList.toggle('text-muted', !isActive);
             });
+
+            const hintEl = document.getElementById('audioEngineHint');
+            if (hintEl) {
+                hintEl.textContent = state.audioEngine === 'bg'
+                    ? 'Phát qua trình phát âm thanh thật để tiếp tục đọc khi khóa màn hình hoặc chuyển app (cần mạng).'
+                    : 'Dùng giọng đọc sẵn trên iPhone/iPad (không cần mạng, sẽ dừng khi khóa màn hình).';
+            }
             updateAudioButtonsUI();
         }
 
-        // ==================== FULL-SCREEN GESTURES: LONG-PRESS FOR HUD + TAP WORD TO LOOKUP ====================
+        // ==================== FULL-SCREEN GESTURES ====================
         function setupReaderInteractions() {
             const viewport = document.getElementById('readerViewport');
 
@@ -1885,12 +2098,10 @@
 
                 clearTimeout(hudPressTimer);
                 hudPressTimer = setTimeout(() => {
-                    // Nếu đang bôi đen nhiều chữ để dịch cụm từ thì không mở HUD
                     const sel = window.getSelection().toString().trim();
                     if (sel && sel.includes(' ')) return;
 
                     hudLongPressTriggered = true;
-                    // Xóa bôi đen vô tình 1 từ trên Safari iOS khi nhấn giữ
                     if (window.getSelection) {
                         try { window.getSelection().removeAllRanges(); } catch (err) {}
                     }
@@ -1915,18 +2126,15 @@
                     return;
                 }
 
-                // Nếu thanh chức năng đang mở và người dùng chạm ra vùng trống -> ẩn thanh chức năng
                 const wordEl = e.target.closest('.word-token');
                 if (!wordEl) {
                     if (state.hudVisible) setHudVisible(false);
                     return;
                 }
 
-                // Nếu vừa bôi đen cụm từ -> ưu tiên dịch cụm từ
                 const sel = window.getSelection().toString().trim();
                 if (sel && sel.length > 0 && sel.includes(' ')) return;
 
-                // Nếu thanh công cụ đang mở, ẩn đi cho gọn rồi tra từ
                 if (state.hudVisible) setHudVisible(false);
                 triggerWordLookup(wordEl);
             });
@@ -1964,7 +2172,7 @@
                             node = node.parentNode;
                         }
                         state.selectedPhraseContext = node ? node.textContent.trim() : text;
-                        showSelectionButton(selection.getRangeAt(0));
+                        document.getElementById('selectionActionBtn').classList.remove('hidden');
                         return;
                     }
                 }
@@ -1977,26 +2185,6 @@
                 clearTimeout(selDebounce);
                 selDebounce = setTimeout(checkSelection, 220);
             });
-        }
-
-        function showSelectionButton(range) {
-            const btnWrapper = document.getElementById('selectionActionBtn');
-            btnWrapper.classList.remove('hidden');
-
-            if (window.innerWidth >= 640) {
-                const rect = range.getBoundingClientRect();
-                const top = Math.max(72, rect.top - 56);
-                const left = Math.min(window.innerWidth - 220, Math.max(16, rect.left + rect.width / 2 - 95));
-                btnWrapper.style.top = `${top}px`;
-                btnWrapper.style.left = `${left}px`;
-                btnWrapper.style.bottom = 'auto';
-                btnWrapper.style.transform = 'none';
-            } else {
-                btnWrapper.style.top = 'auto';
-                btnWrapper.style.bottom = '40px';
-                btnWrapper.style.left = '50%';
-                btnWrapper.style.transform = 'translateX(-50%)';
-            }
         }
 
         function hideSelectionButton() {
@@ -2031,9 +2219,7 @@
             document.getElementById('translateSentenceWrapper').classList.toggle('hidden', isPhrase);
 
             updateSaveButtonUI();
-
-            document.getElementById('lookupBackdrop').classList.remove('hidden');
-            document.getElementById('lookupPopup').classList.remove('hidden');
+            document.getElementById('lookupOverlay').classList.remove('hidden');
 
             const cacheKey = `${term.toLowerCase()}||${isPhrase ? 'p' : 'w'}`;
             if (state.cache.has(cacheKey)) {
@@ -2193,8 +2379,7 @@
         }
 
         function closeLookupPopup() {
-            document.getElementById('lookupBackdrop').classList.add('hidden');
-            document.getElementById('lookupPopup').classList.add('hidden');
+            document.getElementById('lookupOverlay').classList.add('hidden');
             if (state.activeWordEl) {
                 state.activeWordEl.classList.remove('active-word');
                 state.activeWordEl = null;
@@ -2206,18 +2391,23 @@
 
         // ==================== SINGLE WORD AUDIO PRONUNCIATION ====================
         function speakText(text, rate = 1.0) {
-            if (!('speechSynthesis' in window)) {
-                showToast('Trình duyệt không hỗ trợ đọc phát âm.');
-                return;
-            }
             if (audioState.isPlaying) pauseAudio();
-            window.speechSynthesis.cancel();
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = state.readAccent;
-            utterance.rate = rate;
-            const voice = getPreferredEnglishVoice();
-            if (voice) utterance.voice = voice;
-            window.speechSynthesis.speak(utterance);
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = state.readAccent;
+                utterance.rate = rate;
+                const voice = getPreferredEnglishVoice();
+                if (voice) utterance.voice = voice;
+                window.speechSynthesis.speak(utterance);
+            } else {
+                const bgEl = getBgAudioElement();
+                if (bgEl) {
+                    bgEl.src = buildTtsUrl(text.slice(0, 155), 0);
+                    bgEl.playbackRate = rate;
+                    bgEl.play().catch(() => {});
+                }
+            }
         }
 
         function speakCurrentTerm(rate) {
@@ -2354,7 +2544,6 @@
             const countEl = document.getElementById('savedBooksCount');
             countEl.textContent = `${state.savedBooks.length} sách`;
 
-            // Cập nhật tiến độ cho 2 truyện mẫu
             SAMPLE_STORIES.forEach((s, idx) => {
                 const el = document.getElementById(`sampleProgress${idx}`);
                 if (!el) return;
@@ -2449,7 +2638,6 @@
                 const bookId = `file_${cleanTitle}_${file.size}`;
                 const builtBook = buildBookData(bookId, cleanTitle, `Tệp ${ext.toUpperCase()}`, chapters, true);
 
-                // Lưu vĩnh viễn vào IndexedDB trên máy
                 const recordToSave = {
                     ...builtBook,
                     addedAt: Date.now(),
@@ -2623,11 +2811,9 @@
 
         // ==================== SETTINGS & PREFERENCES ====================
         function toggleSettingsPanel(forceState) {
-            const panel = document.getElementById('settingsPanel');
-            const backdrop = document.getElementById('settingsBackdrop');
-            const shouldOpen = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
-            panel.classList.toggle('hidden', !shouldOpen);
-            backdrop.classList.toggle('hidden', !shouldOpen);
+            const overlay = document.getElementById('settingsOverlay');
+            const shouldOpen = typeof forceState === 'boolean' ? forceState : overlay.classList.contains('hidden');
+            overlay.classList.toggle('hidden', !shouldOpen);
         }
 
         function setLangMode(mode) {
@@ -2712,12 +2898,13 @@
         // ==================== TOAST HELPER ====================
         let toastTimer = null;
         function showToast(msg, duration = 2800) {
+            const wrapper = document.getElementById('toastWrapper');
             const toast = document.getElementById('toastNotification');
             toast.textContent = msg;
-            toast.classList.remove('hidden');
+            wrapper.classList.remove('hidden');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
-                toast.classList.add('hidden');
+                wrapper.classList.add('hidden');
             }, duration);
         }
     </script>
