@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MagicReader - Đọc Sách Tiếng Anh Cho Bé</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter (UI), Lora (Book Serif), Nunito (Kid-friendly Sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Libraries for PDF, DOCX, and EPUB parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        /* Base Theme Variables */
+        :root {
+            --bg-page: #FAF5E8;
+            --bg-surface: #FFFDF7;
+            --bg-subtle: #F2E8D2;
+            --text-primary: #3B2F2F;
+            --text-secondary: #6E5D53;
+            --border-color: #E6D9BE;
+            --accent-color: #D97706;
+            --accent-hover: #B45309;
+            --word-hover-bg: rgba(217, 119, 6, 0.16);
+            --word-active-bg: rgba(217, 119, 6, 0.32);
+        }
+
+        [data-theme="light"] {
+            --bg-page: #F8FAFC;
+            --bg-surface: #FFFFFF;
+            --bg-subtle: #F1F5F9;
+            --text-primary: #1E293B;
+            --text-secondary: #64748B;
+            --border-color: #E2E8F0;
+            --accent-color: #2563EB;
+            --accent-hover: #1D4ED8;
+            --word-hover-bg: rgba(37, 99, 235, 0.14);
+            --word-active-bg: rgba(37, 99, 235, 0.28);
+        }
+
+        [data-theme="dark"] {
+            --bg-page: #13171F;
+            --bg-surface: #1C212B;
+            --bg-subtle: #252C39;
+            --text-primary: #E6EDF3;
+            --text-secondary: #9CA3AF;
+            --border-color: #2F3746;
+            --accent-color: #F59E0B;
+            --accent-hover: #D97706;
+            --word-hover-bg: rgba(245, 158, 11, 0.22);
+            --word-active-bg: rgba(245, 158, 11, 0.4);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            transition: background-color 0.25s ease, color 0.25s ease;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .surface-card {
+            background-color: var(--bg-surface);
+            border-color: var(--border-color);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .subtle-bg {
+            background-color: var(--bg-subtle);
+        }
+
+        .text-muted {
+            color: var(--text-secondary);
+        }
+
+        /* Reading Typography */
+        .font-serif-book {
+            font-family: 'Lora', Georgia, serif;
+        }
+        .font-sans-kid {
+            font-family: 'Nunito', sans-serif;
+        }
+
+        /* Interactive Word Tokens */
+        .word-token {
+            display: inline;
+            border-radius: 5px;
+            padding: 1px 2px;
+            margin: 0 -1px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+            -webkit-touch-callout: none;
+        }
+
+        .word-token:hover {
+            background-color: var(--word-hover-bg);
+        }
+
+        .word-token.active-word {
+            background-color: var(--word-active-bg);
+            box-shadow: 0 0 0 2px var(--word-active-bg);
+        }
+
+        /* Custom Selection Highlight */
+        ::selection {
+            background-color: rgba(245, 158, 11, 0.35);
+            color: inherit;
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes pulsePress {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.06); background-color: var(--word-active-bg); }
+            100% { transform: scale(1); }
+        }
+        .pressing-word {
+            background-color: var(--word-hover-bg);
+            outline: 2px dashed var(--accent-color);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body data-theme="sepia" class="min-h-screen flex flex-col">
+
+    <!-- ==================== TOP NAVIGATION BAR ==================== -->
+    <header class="sticky top-0 z-30 surface-card border-b shadow-sm">
+        <div class="max-w-5xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+            
+            <!-- Logo & Brand -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md shrink-0 text-lg sm:text-xl">
+                    ✨
+                </div>
+                <div class="truncate">
+                    <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight truncate" style="font-family: 'Nunito', sans-serif;">
+                        MagicReader
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-muted truncate hidden xs:block">Đọc Sách Tiếng Anh Cho Bé</p>
+                </div>
+            </div>
+
+            <!-- Language Mode Quick Toggle (Desktop/Tablet) -->
+            <div class="hidden md:flex items-center subtle-bg p-1 rounded-xl border" style="border-color: var(--border-color);">
+                <button onclick="setLangMode('both')" data-lang-btn="both" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Anh + Việt</button>
+                <button onclick="setLangMode('en')" data-lang-btn="en" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Chỉ Tiếng Anh</button>
+                <button onclick="setLangMode('vi')" data-lang-btn="vi" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Chỉ Tiếng Việt</button>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Library / Upload Button -->
+                <button onclick="openLibraryModal()" class="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-all active:scale-95" title="Chọn sách hoặc tải tệp lên">
+                    <span>📚</span>
+                    <span class="hidden sm:inline">Thư viện & Tải sách</span>
+                    <span class="sm:hidden">Sách</span>
+                </button>
+
+                <!-- Vocabulary Notebook Button -->
+                <button onclick="toggleVocabDrawer(true)" class="relative flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold subtle-bg hover:opacity-90 border transition-all active:scale-95" style="border-color: var(--border-color);" title="Sổ từ vựng của bé">
+                    <span>⭐</span>
+                    <span class="hidden sm:inline">Sổ từ</span>
+                    <span id="vocabCountBadge" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold rounded-full bg-amber-500 text-white">0</span>
+                </button>
+
+                <!-- Settings Button -->
+                <button onclick="toggleSettingsPanel()" class="p-2 sm:px-3 sm:py-2 rounded-xl subtle-bg hover:opacity-90 border transition-all active:scale-95" style="border-color: var(--border-color);" title="Cài đặt hiển thị">
+                    <span class="text-base">⚙️</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Reading Progress Bar -->
+        <div class="w-full h-1 subtle-bg overflow-hidden">
+            <div id="readingProgressBar" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+    </header>
+
+    <!-- ==================== SETTINGS DROPDOWN PANEL ==================== -->
+    <div id="settingsPanel" class="hidden fixed top-16 right-3 sm:right-6 z-40 w-[calc(100vw-24px)] max-w-sm surface-card border rounded-2xl shadow-xl p-4 animate-pop">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b" style="border-color: var(--border-color);">
+            <h3 class="font-bold text-sm flex items-center gap-1.5">⚙️ Cài đặt đọc sách</h3>
+            <button onclick="toggleSettingsPanel(false)" class="text-muted hover:text-amber-500 p-1 rounded-lg">✕</button>
+        </div>
+
+        <div class="space-y-4 text-sm">
+            <!-- Mobile Language Mode -->
+            <div class="md:hidden">
+                <label class="block text-xs font-semibold text-muted mb-1.5">Chế độ giải nghĩa</label>
+                <div class="grid grid-cols-3 gap-1 subtle-bg p-1 rounded-xl">
+                    <button onclick="setLangMode('both')" data-lang-btn="both" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Anh + Việt</button>
+                    <button onclick="setLangMode('en')" data-lang-btn="en" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Chỉ Anh</button>
+                    <button onclick="setLangMode('vi')" data-lang-btn="vi" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Chỉ Việt</button>
+                </div>
+            </div>
+
+            <!-- Lookup Trigger Mode -->
+            <div>
+                <label class="block text-xs font-semibold text-muted mb-1.5">Cách tra từ khi đọc</label>
+                <div class="grid grid-cols-2 gap-1.5 subtle-bg p-1 rounded-xl">
+                    <button onclick="setTriggerMode('tap')" id="triggerTapBtn" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all">
+                        👆 Chạm nhẹ
+                    </button>
+                    <button onclick="setTriggerMode('longpress')" id="triggerLongBtn" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition-all">
+                        👇 Nhấn giữ (0.4s)
+                    </button>
+                </div>
+                <p class="text-[11px] text-muted mt-1">Gợi ý: Chọn "Nhấn giữ" nếu bé hay vô tình chạm khi cuộn trang.</p>
+            </div>
+
+            <!-- Theme Selector -->
+            <div>
+                <label class="block text-xs font-semibold text-muted mb-1.5">Màu nền bảo vệ mắt</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setTheme('sepia')" id="themeSepiaBtn" class="py-2 rounded-xl border-2 text-xs font-semibold bg-[#FAF5E8] text-[#3B2F2F] transition-all">
+                        📜 Giấy kem
+                    </button>
+                    <button onclick="setTheme('light')" id="themeLightBtn" class="py-2 rounded-xl border-2 text-xs font-semibold bg-white text-slate-800 transition-all">
+                        ☀️ Sáng
+                    </button>
+                    <button onclick="setTheme('dark')" id="themeDarkBtn" class="py-2 rounded-xl border-2 text-xs font-semibold bg-[#13171F] text-slate-100 transition-all">
+                        🌙 Ban đêm
+                    </button>
+                </div>
+            </div>
+
+            <!-- Font Size & Line Spacing -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-muted mb-1.5">Cỡ chữ</label>
+                    <div class="flex items-center justify-between subtle-bg rounded-xl p-1">
+                        <button onclick="changeFontSize(-2)" class="w-9 h-8 rounded-lg font-bold hover:bg-amber-500/20 transition-colors">A-</button>
+                        <span id="fontSizeLabel" class="text-xs font-bold">20px</span>
+                        <button onclick="changeFontSize(2)" class="w-9 h-8 rounded-lg font-bold hover:bg-amber-500/20 transition-colors">A+</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-muted mb-1.5">Giãn dòng</label>
+                    <div class="flex items-center justify-between subtle-bg rounded-xl p-1">
+                        <button onclick="setLineHeight(1.6)" id="lhCompactBtn" class="flex-1 h-8 rounded-lg text-xs font-semibold">Vừa</button>
+                        <button onclick="setLineHeight(1.95)" id="lhRelaxedBtn" class="flex-1 h-8 rounded-lg text-xs font-semibold">Thoáng</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Font Family -->
+            <div>
+                <label class="block text-xs font-semibold text-muted mb-1.5">Kiểu chữ</label>
+                <div class="grid grid-cols-2 gap-1.5 subtle-bg p-1 rounded-xl">
+                    <button onclick="setFontFamily('serif')" id="fontSerifBtn" class="py-1.5 rounded-lg text-xs font-semibold font-serif-book">Sách truyện (Serif)</button>
+                    <button onclick="setFontFamily('sans')" id="fontSansBtn" class="py-1.5 rounded-lg text-xs font-semibold font-sans-kid">Tròn dễ đọc (Sans)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN READING AREA ==================== -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-8 pb-28">
+        
+        <!-- Quick Tip Banner for Kids -->
+        <div id="tipBanner" class="mb-5 px-4 py-3 rounded-2xl subtle-bg border flex items-center justify-between gap-3 text-xs sm:text-sm" style="border-color: var(--border-color);">
+            <div class="flex items-center gap-2.5">
+                <span class="text-lg shrink-0">💡</span>
+                <p id="tipBannerText">
+                    <strong>Mẹo nhỏ:</strong> Chạm vào bất kỳ từ tiếng Anh nào để xem nghĩa & nghe đọc. Hoặc <strong>bôi đen cả cụm từ / câu</strong> để dịch cả câu nhé!
+                </p>
+            </div>
+            <button onclick="document.getElementById('tipBanner').classList.add('hidden')" class="text-muted hover:text-amber-500 shrink-0 p-1">✕</button>
+        </div>
+
+        <!-- Book Card -->
+        <article class="surface-card border rounded-3xl shadow-sm p-5 sm:p-10 md:p-12 min-h-[60vh] relative">
+            
+            <!-- Book Header -->
+            <div class="mb-6 pb-5 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-2" style="border-color: var(--border-color);">
+                <div>
+                    <span id="bookSourceBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 mb-2">
+                        Truyện mẫu
+                    </span>
+                    <h2 id="bookTitle" class="text-xl sm:text-2xl md:text-3xl font-bold leading-snug font-serif-book">
+                        The Whispering Lantern of Eldermoor
+                    </h2>
+                    <p id="bookSubtitle" class="text-xs sm:text-sm text-muted mt-1">
+                        Chương 1 • Nhấn vào từ để tra nghĩa
+                    </p>
+                </div>
+                <div class="text-xs font-semibold text-muted shrink-0">
+                    Trang <span id="topPageIndicator" class="text-amber-600 dark:text-amber-400 font-bold">1 / 1</span>
+                </div>
+            </div>
+
+            <!-- Loading State for File Parsing -->
+            <div id="bookLoadingState" class="hidden py-20 flex flex-col items-center justify-center text-center">
+                <div class="w-12 h-12 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin mb-4"></div>
+                <p id="bookLoadingText" class="font-semibold text-base">Đang mở sách cho bé...</p>
+                <p class="text-xs text-muted mt-1">Sách dài có thể mất vài giây để xử lý mượt mà.</p>
+            </div>
+
+            <!-- Story Paragraphs Container -->
+            <div id="storyContent" class="font-serif-book space-y-5 select-text" style="font-size: 20px; line-height: 1.95;">
+                <!-- Dynamically rendered paragraphs -->
+            </div>
+
+            <!-- Bottom Page Navigation inside Book -->
+            <div class="mt-10 pt-6 border-t flex items-center justify-between gap-3" style="border-color: var(--border-color);">
+                <button onclick="prevPage()" id="prevPageBtn" class="flex items-center gap-2 px-4 py-2.5 rounded-xl subtle-bg hover:bg-amber-500/20 font-semibold text-sm transition-all disabled:opacity-40 disabled:pointer-events-none">
+                    <span>←</span> <span>Trang trước</span>
+                </button>
+
+                <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                    <span class="hidden sm:inline text-muted">Trang</span>
+                    <select id="pageSelect" onchange="goToPage(parseInt(this.value))" class="subtle-bg border rounded-xl px-3 py-2 font-bold text-center focus:outline-none focus:ring-2 focus:ring-amber-500" style="border-color: var(--border-color);">
+                        <option value="0">1</option>
+                    </select>
+                    <span class="text-muted">/ <span id="totalPagesLabel">1</span></span>
+                </div>
+
+                <button onclick="nextPage()" id="nextPageBtn" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-40 disabled:pointer-events-none">
+                    <span>Trang sau</span> <span>→</span>
+                </button>
+            </div>
+        </article>
+    </main>
+
+    <!-- ==================== FLOATING SELECTION ACTION BUTTON ==================== -->
+    <div id="selectionActionBtn" class="hidden fixed z-40 bottom-6 left-1/2 -translate-x-1/2 sm:bottom-auto sm:left-auto sm:translate-x-0 animate-pop">
+        <button onclick="lookupSelectedPhrase()" class="flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-sm shadow-xl border-2 border-white/30 active:scale-95 transition-transform">
+            <span>✨</span>
+            <span>Tra cụm từ / câu này</span>
+        </button>
+    </div>
+
+    <!-- ==================== WORD & PHRASE LOOKUP POPUP (BOTTOM SHEET / CARD) ==================== -->
+    <div id="lookupBackdrop" onclick="closeLookupPopup()" class="hidden fixed inset-0 bg-black/25 backdrop-blur-[1px] z-40 transition-opacity"></div>
+    
+    <div id="lookupPopup" class="hidden fixed z-50 bottom-0 left-0 right-0 sm:bottom-6 sm:left-1/2 sm:-translate-x-1/2 sm:w-[92%] sm:max-w-xl surface-card border-t sm:border rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 sm:p-6 max-h-[82vh] overflow-y-auto animate-pop">
+        
+        <!-- Mobile Drag Handle -->
+        <div class="w-12 h-1.5 rounded-full subtle-bg mx-auto mb-4 sm:hidden"></div>
+
+        <!-- Popup Header: Word + Phonetic + Close -->
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h3 id="popupTerm" class="text-xl sm:text-2xl font-extrabold text-amber-600 dark:text-amber-400 break-words" style="font-family: 'Nunito', sans-serif;">
+                        luminescent
+                    </h3>
+                    <span id="popupPos" class="hidden px-2.5 py-0.5 rounded-lg text-xs font-bold subtle-bg text-muted">
+                        Tính từ
+                    </span>
+                </div>
+                <p id="popupIpa" class="text-sm text-muted font-mono mt-0.5"></p>
+            </div>
+            <button onclick="closeLookupPopup()" class="p-2 rounded-xl subtle-bg hover:bg-amber-500/20 text-muted shrink-0 transition-colors" title="Đóng">
+                ✕
+            </button>
+        </div>
+
+        <!-- Audio & Save Controls -->
+        <div class="flex flex-wrap items-center gap-2 mt-3.5 pb-4 border-b" style="border-color: var(--border-color);">
+            <button onclick="speakCurrentTerm(1.0)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold text-xs sm:text-sm transition-all active:scale-95">
+                <span>🔊</span> Đọc chuẩn
+            </button>
+            <button onclick="speakCurrentTerm(0.68)" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl subtle-bg hover:bg-amber-500/20 font-semibold text-xs sm:text-sm transition-all active:scale-95">
+                <span>🐢</span> Đọc chậm
+            </button>
+            <button id="saveVocabBtn" onclick="toggleSaveCurrentTerm()" class="ml-auto flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-bold text-xs sm:text-sm transition-all active:scale-95" style="border-color: var(--border-color);">
+                <span id="saveVocabIcon">☆</span> <span id="saveVocabText">Lưu từ</span>
+            </button>
+        </div>
+
+        <!-- Inline Language Mode Switcher -->
+        <div class="flex items-center justify-between mt-3 mb-3">
+            <span class="text-xs font-semibold text-muted">Hiển thị nghĩa:</span>
+            <div class="flex items-center subtle-bg p-0.5 rounded-xl text-[11px] font-bold">
+                <button onclick="setLangMode('both')" data-lang-btn="both" class="lang-btn px-2.5 py-1 rounded-lg transition-all">Anh + Việt</button>
+                <button onclick="setLangMode('en')" data-lang-btn="en" class="lang-btn px-2.5 py-1 rounded-lg transition-all">Chỉ Anh</button>
+                <button onclick="setLangMode('vi')" data-lang-btn="vi" class="lang-btn px-2.5 py-1 rounded-lg transition-all">Chỉ Việt</button>
+            </div>
+        </div>
+
+        <!-- Loading Skeleton inside Popup -->
+        <div id="popupLoading" class="py-6 flex flex-col items-center justify-center gap-2.5">
+            <div class="w-8 h-8 border-3 border-amber-500/30 border-t-amber-500 rounded-full animate-spin"></div>
+            <p class="text-xs sm:text-sm text-muted font-medium">Đang tìm nghĩa dễ hiểu cho bé...</p>
+        </div>
+
+        <!-- Error State inside Popup -->
+        <div id="popupError" class="hidden py-4 px-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm text-center">
+            <p id="popupErrorText">Không thể kết nối lúc này. Bé thử bấm lại nhé!</p>
+            <button onclick="retryCurrentLookup()" class="mt-2 px-4 py-1.5 rounded-xl bg-red-500 text-white text-xs font-bold">Thử lại</button>
+        </div>
+
+        <!-- Lookup Result Content -->
+        <div id="popupResult" class="hidden space-y-3.5">
+            <!-- Vietnamese Meaning Box -->
+            <div id="popupViBox" class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-1">
+                    🇻🇳 Nghĩa tiếng Việt (theo ngữ cảnh)
+                </div>
+                <p id="popupViMeaning" class="text-base sm:text-lg font-bold leading-snug"></p>
+            </div>
+
+            <!-- Kid-friendly English Definition Box -->
+            <div id="popupEnBox" class="p-3.5 rounded-2xl subtle-bg border" style="border-color: var(--border-color);">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-muted mb-1">
+                    🇬🇧 Giải nghĩa tiếng Anh đơn giản
+                </div>
+                <p id="popupEnMeaning" class="text-sm sm:text-base leading-relaxed font-medium"></p>
+            </div>
+
+            <!-- Extra Tip / Idiom Note -->
+            <div id="popupNoteBox" class="hidden p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs sm:text-sm">
+                <span class="font-bold text-emerald-700 dark:text-emerald-400">✨ Ghi chú thú vị: </span>
+                <span id="popupNoteText"></span>
+            </div>
+
+            <!-- Prominent "Translate Full Sentence" Button (for single word lookups) -->
+            <div id="translateSentenceWrapper" class="pt-1">
+                <button onclick="translateContainingSentence()" class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-amber-500/50 hover:bg-amber-500/10 text-amber-700 dark:text-amber-400 font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
+                    <span>📖</span>
+                    <span>Dịch cả câu chứa từ này</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== LIBRARY & UPLOAD MODAL ==================== -->
+    <div id="libraryModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
+        <div class="surface-card border rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 animate-pop">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color: var(--border-color);">
+                <h2 class="text-lg sm:text-xl font-extrabold flex items-center gap-2" style="font-family: 'Nunito', sans-serif;">
+                    📚 Thư viện & Tải sách của bé
+                </h2>
+                <button onclick="closeLibraryModal()" class="p-2 rounded-xl subtle-bg hover:bg-amber-500/20 text-muted">✕</button>
+            </div>
+
+            <!-- Upload Dropzone -->
+            <div class="mb-6">
+                <label for="fileInput" class="block cursor-pointer border-2 border-dashed border-amber-500/60 hover:border-amber-500 hover:bg-amber-500/5 rounded-2xl p-6 text-center transition-all">
+                    <div class="text-4xl mb-2">📂</div>
+                    <p class="font-bold text-base">Chọn tệp sách từ máy tính / điện thoại</p>
+                    <p class="text-xs text-muted mt-1">
+                        Hỗ trợ đọc trực tiếp: <strong>.PDF, .EPUB, .DOCX, .TXT</strong>
+                    </p>
+                    <span class="inline-block mt-3 px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs shadow-sm">
+                        Tải tệp lên ngay
+                    </span>
+                    <input type="file" id="fileInput" class="hidden" accept=".txt,.pdf,.docx,.epub,.doc,.prc,.mobi" onchange="handleFileUpload(event)">
+                </label>
+
+                <!-- Friendly Notice for Unsupported Binary Formats (.PRC / .MOBI / .DOC) -->
+                <div id="unsupportedFileNotice" class="hidden mt-3 p-4 rounded-2xl bg-orange-500/10 border border-orange-500/30 text-xs sm:text-sm space-y-1.5">
+                    <p class="font-bold text-orange-700 dark:text-orange-400 flex items-center gap-1.5">
+                        <span>ℹ️</span> Không thể mở trực tiếp tệp <span id="unsupportedExtLabel">.PRC</span> trên trình duyệt
+                    </p>
+                    <p class="text-muted leading-relaxed">
+                        Các tệp định dạng cũ như <strong>.PRC, .MOBI, .DOC</strong> được mã hóa nhị phân nên trình duyệt web không thể tự giải mã trực tiếp.
+                    </p>
+                    <p class="text-muted leading-relaxed">
+                        <strong>Cách khắc phục siêu nhanh:</strong> Ba/mẹ hãy dùng phần mềm miễn phí <strong>Calibre</strong> hoặc trang web chuyển đổi trực tuyến (như <em>CloudConvert</em>) để đổi sang <strong>.EPUB, .PDF</strong> hoặc <strong>.DOCX</strong> rồi mở lại tại đây nhé!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Built-in Sample Stories -->
+            <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-3">
+                    ✨ Truyện tiếng Anh mẫu (Đọc thử ngay)
+                </h3>
+                <div class="space-y-3">
+                    <!-- Story 1 -->
+                    <button onclick="loadSampleStory(0)" class="w-full text-left p-4 rounded-2xl subtle-bg hover:ring-2 hover:ring-amber-500 border transition-all flex items-start gap-3.5" style="border-color: var(--border-color);">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm">
+                            🪄
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm sm:text-base">The Whispering Lantern of Eldermoor</h4>
+                            <p class="text-xs text-muted mt-0.5">Phiêu lưu trường phép thuật • Từ vựng phong phú giống Harry Potter (3 trang)</p>
+                        </div>
+                    </button>
+
+                    <!-- Story 2 -->
+                    <button onclick="loadSampleStory(1)" class="w-full text-left p-4 rounded-2xl subtle-bg hover:ring-2 hover:ring-amber-500 border transition-all flex items-start gap-3.5" style="border-color: var(--border-color);">
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-2xl shrink-0 shadow-sm">
+                            🦉
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm sm:text-base">Barnaby and the Clockwork Owl</h4>
+                            <p class="text-xs text-muted mt-0.5">Truyện ngụ ngôn phiêu lưu • Ngắn gọn, ấm áp, dễ đọc (2 trang)</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== VOCABULARY NOTEBOOK DRAWER ==================== -->
+    <div id="vocabBackdrop" onclick="toggleVocabDrawer(false)" class="hidden fixed inset-0 bg-black/35 backdrop-blur-xs z-40"></div>
+    <aside id="vocabDrawer" class="fixed top-0 right-0 bottom-0 z-50 w-[90vw] max-w-md surface-card border-l shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-4 sm:p-5 border-b flex items-center justify-between" style="border-color: var(--border-color);">
+            <div>
+                <h2 class="font-extrabold text-lg flex items-center gap-2" style="font-family: 'Nunito', sans-serif;">
+                    ⭐ Sổ từ vựng của bé
+                </h2>
+                <p class="text-xs text-muted">Ôn lại các từ và cụm từ hay đã lưu</p>
+            </div>
+            <button onclick="toggleVocabDrawer(false)" class="p-2 rounded-xl subtle-bg hover:bg-amber-500/20 text-muted">✕</button>
+        </div>
+
+        <div id="vocabList" class="flex-1 overflow-y-auto p-4 space-y-3">
+            <!-- Dynamically rendered saved words -->
+        </div>
+    </aside>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toastNotification" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-xl animate-pop">
+        Thông báo
+    </div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        // Configure PDF.js worker
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        // ==================== BUILT-IN SAMPLE STORIES ====================
+        const SAMPLE_STORIES = [
+            {
+                title: "The Whispering Lantern of Eldermoor",
+                subtitle: "Truyện phiêu lưu phép thuật • Chương 1",
+                source: "Truyện mẫu",
+                pages: [
+                    [
+                        "The autumn wind swept across the cobblestone courtyard of Eldermoor Academy, carrying the scent of roasted chestnuts and ancient parchment. Twelve-year-old Leo adjusted his crooked spectacles and stared up at the towering spires that disappeared into the swirling purple mist.",
+                        "Every first-year apprentice was required to choose a companion lantern before midnight. Unlike ordinary lamps, the lanterns of Eldermoor were forged from starlight glass and whispered riddles to their owners.",
+                        "\"Keep your wits about you, Leo,\" murmured Professor Willow, her silver cloak shimmering like moonlight on a quiet pond. \"A mischievous lantern will lead you straight into the Forbidden Greenhouse if you don't listen carefully.\""
+                    ],
+                    [
+                        "Inside the vaulted Hall of Embers, hundreds of luminescent lanterns floated beneath the enchanted ceiling. Some glowed with a fiery crimson light, crackling with impatience, while others drifted lazily in pale blue circles.",
+                        "Leo wandered past rows of bubbling brass cauldrons and stacked spellbooks until a faint, musical chime caught his attention. Tucked behind a velvet curtain was a small copper lantern with a tiny emerald flame.",
+                        "The moment Leo reached out, the flame danced excitedly and whispered in a voice like rustling leaves: \"At last! Someone who isn't afraid of getting their shoes muddy. Shall we find the secret staircase?\""
+                    ],
+                    [
+                        "Leo grinned, feeling a surge of courage warm his chest. He had spent his whole life wondering if he truly belonged in a world of wizards and alchemists, yet this little lantern had chosen him without hesitation.",
+                        "\"Lead the way,\" Leo whispered back, stepping quietly into the shadowy corridor. Overhead, the painted portraits of ancient headmasters peeked over their golden frames, chuckling softly as a brand-new adventure began."
+                    ]
+                ]
+            },
+            {
+                title: "Barnaby and the Clockwork Owl",
+                subtitle: "Truyện ngụ ngôn phiêu lưu",
+                source: "Truyện mẫu",
+                pages: [
+                    [
+                        "In a cozy hillside workshop filled with ticking gears and polished brass, a young tinkerer named Barnaby dreamed of seeing what lay beyond the Misty Mountains. Everyone in the village said the peaks were too steep to climb.",
+                        "For three whole winters, Barnaby carefully crafted a tiny clockwork owl named Pip. Pip had shimmering copper feathers, sapphire eyes, and a golden compass tucked neatly inside his chest.",
+                        "One crisp spring morning, Barnaby wound the silver key on Pip's back. With a gentle whirring melody, the little owl blinked, stretched his mechanical wings, and hopped onto the windowsill."
+                    ],
+                    [
+                        "\"Are you ready to explore the horizon, old friend?\" Barnaby asked softly. Pip let out a cheerful hoot and soared into the golden sunlight, spiraling higher and higher above the patchwork fields.",
+                        "When Pip returned at sunset, he carried a single crimson petal from a valley no villager had ever seen. Barnaby realized then that even the smallest courageous step can open the door to a magnificent world."
+                    ]
+                ]
+            }
+        ];
+
+        // ==================== APP STATE ====================
+        const state = {
+            book: null,
+            currentPage: 0,
+            langMode: localStorage.getItem('mr_langMode') || 'both', // 'both' | 'en' | 'vi'
+            triggerMode: localStorage.getItem('mr_triggerMode') || 'tap', // 'tap' | 'longpress'
+            theme: localStorage.getItem('mr_theme') || 'sepia',
+            fontSize: parseInt(localStorage.getItem('mr_fontSize')) || 20,
+            lineHeight: parseFloat(localStorage.getItem('mr_lineHeight')) || 1.95,
+            fontFamily: localStorage.getItem('mr_fontFamily') || 'serif',
+            vocab: JSON.parse(localStorage.getItem('mr_vocab_v1') || '[]'),
+            cache: new Map(), // In-memory cache for instant repeat lookups
+            currentLookup: null, // { term, isPhrase, sentence, result }
+            selectedPhraseText: '',
+            selectedPhraseContext: '',
+            activeWordEl: null
+        };
+
+        // Long-press tracking variables
+        let pressTimer = null;
+        let isLongPressTriggered = false;
+        let pressStartX = 0;
+        let pressStartY = 0;
+
+        // ==================== INITIALIZATION ====================
+        window.onload = function() {
+            applyTheme(state.theme);
+            applyLangModeUI();
+            applyTriggerModeUI();
+            applyTypography();
+            renderVocabList();
+            loadSampleStory(0, false);
+            setupSelectionListener();
+        };
+
+        // ==================== STORY RENDERING & PAGINATION ====================
+        function loadSampleStory(index, showNotify = true) {
+            const story = SAMPLE_STORIES[index];
+            state.book = {
+                title: story.title,
+                subtitle: story.subtitle,
+                source: story.source,
+                pages: story.pages
+            };
+            state.currentPage = 0;
+            renderCurrentPage();
+            closeLibraryModal();
+            if (showNotify) showToast(`Đã mở truyện: ${story.title}`);
+        }
+
+        function renderCurrentPage() {
+            if (!state.book) return;
+            const totalPages = state.book.pages.length;
+            const paragraphs = state.book.pages[state.currentPage] || [];
+
+            document.getElementById('bookTitle').textContent = state.book.title;
+            document.getElementById('bookSubtitle').textContent = state.book.subtitle;
+            document.getElementById('bookSourceBadge').textContent = state.book.source;
+
+            // Update pagination UI
+            document.getElementById('topPageIndicator').textContent = `${state.currentPage + 1} / ${totalPages}`;
+            document.getElementById('totalPagesLabel').textContent = totalPages;
+            document.getElementById('prevPageBtn').disabled = state.currentPage === 0;
+            document.getElementById('nextPageBtn').disabled = state.currentPage >= totalPages - 1;
+
+            // Progress bar
+            const progress = ((state.currentPage + 1) / totalPages) * 100;
+            document.getElementById('readingProgressBar').style.width = `${progress}%`;
+
+            // Populate page selector
+            const pageSelect = document.getElementById('pageSelect');
+            pageSelect.innerHTML = '';
+            for (let i = 0; i < totalPages; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = i + 1;
+                if (i === state.currentPage) opt.selected = true;
+                pageSelect.appendChild(opt);
+            }
+
+            // Render interactive paragraphs
+            const container = document.getElementById('storyContent');
+            container.innerHTML = '';
+
+            paragraphs.forEach(paraText => {
+                if (!paraText.trim()) return;
+                const p = document.createElement('p');
+                p.className = 'leading-relaxed';
+                p.innerHTML = tokenizeParagraph(paraText);
+                container.appendChild(p);
+            });
+
+            attachWordEventListeners();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * Splits a paragraph into sentences and wraps every English word
+         * in a clickable/long-pressable span while preserving punctuation.
+         */
+        function tokenizeParagraph(text) {
+            // Split roughly into sentences so each word knows its containing sentence
+            const sentences = text.match(/[^.!?]+[.!?]*["”']?/g) || [text];
+            return sentences.map(sentence => {
+                const safeSentence = escapeAttr(sentence.trim());
+                // Match English words (including apostrophes/hyphens inside words)
+                return sentence.replace(/([A-Za-z]+(?:['’-][A-Za-z]+)*)/g, (match) => {
+                    const safeWord = escapeAttr(match);
+                    return `<span class="word-token" data-word="${safeWord}" data-sentence="${safeSentence}">${match}</span>`;
+                });
+            }).join('');
+        }
+
+        function escapeAttr(str) {
+            return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function prevPage() {
+            if (state.currentPage > 0) {
+                state.currentPage--;
+                renderCurrentPage();
+            }
+        }
+
+        function nextPage() {
+            if (state.book && state.currentPage < state.book.pages.length - 1) {
+                state.currentPage++;
+                renderCurrentPage();
+            }
+        }
+
+        function goToPage(pageIdx) {
+            if (state.book && pageIdx >= 0 && pageIdx < state.book.pages.length) {
+                state.currentPage = pageIdx;
+                renderCurrentPage();
+            }
+        }
+
+        // ==================== WORD TAP & LONG-PRESS HANDLING ====================
+        function attachWordEventListeners() {
+            const tokens = document.querySelectorAll('.word-token');
+            tokens.forEach(el => {
+                // Pointer down for long-press
+                el.addEventListener('pointerdown', (e) => {
+                    if (e.button !== 0 && e.pointerType === 'mouse') return;
+                    isLongPressTriggered = false;
+                    pressStartX = e.clientX;
+                    pressStartY = e.clientY;
+
+                    if (state.triggerMode === 'longpress') {
+                        el.classList.add('pressing-word');
+                    }
+
+                    clearTimeout(pressTimer);
+                    pressTimer = setTimeout(() => {
+                        // Only trigger if user hasn't dragged to highlight text
+                        const sel = window.getSelection().toString().trim();
+                        if (!sel) {
+                            isLongPressTriggered = true;
+                            el.classList.remove('pressing-word');
+                            triggerWordLookup(el);
+                        }
+                    }, 400);
+                });
+
+                el.addEventListener('pointermove', (e) => {
+                    if (Math.abs(e.clientX - pressStartX) > 10 || Math.abs(e.clientY - pressStartY) > 10) {
+                        clearTimeout(pressTimer);
+                        el.classList.remove('pressing-word');
+                    }
+                });
+
+                const cancelPress = () => {
+                    clearTimeout(pressTimer);
+                    el.classList.remove('pressing-word');
+                };
+
+                el.addEventListener('pointerup', cancelPress);
+                el.addEventListener('pointercancel', cancelPress);
+                el.addEventListener('pointerleave', cancelPress);
+
+                // Quick tap/click support
+                el.addEventListener('click', (e) => {
+                    if (isLongPressTriggered) {
+                        isLongPressTriggered = false;
+                        return;
+                    }
+                    // Ignore if user just highlighted a phrase
+                    const sel = window.getSelection().toString().trim();
+                    if (sel && sel.length > 0 && sel.includes(' ')) return;
+
+                    if (state.triggerMode === 'tap') {
+                        triggerWordLookup(el);
+                    }
+                });
+            });
+        }
+
+        function triggerWordLookup(el) {
+            if (state.activeWordEl) {
+                state.activeWordEl.classList.remove('active-word');
+            }
+            state.activeWordEl = el;
+            el.classList.add('active-word');
+
+            const word = el.getAttribute('data-word');
+            const sentence = el.getAttribute('data-sentence');
+            hideSelectionButton();
+            openLookupPopup(word, false, sentence);
+        }
+
+        // ==================== PHRASE & SENTENCE SELECTION ====================
+        function setupSelectionListener() {
+            const checkSelection = () => {
+                const selection = window.getSelection();
+                const text = selection.toString().trim();
+                const storyContainer = document.getElementById('storyContent');
+
+                // Show floating action button if user highlighted multiple words inside the story
+                if (text.length > 2 && selection.rangeCount > 0 && storyContainer.contains(selection.anchorNode)) {
+                    const wordCount = text.split(/\s+/).length;
+                    if (wordCount >= 2 || text.length >= 14) {
+                        state.selectedPhraseText = text;
+                        // Get parent paragraph as context
+                        let node = selection.anchorNode;
+                        while (node && node.nodeName !== 'P' && node !== storyContainer) {
+                            node = node.parentNode;
+                        }
+                        state.selectedPhraseContext = node ? node.textContent.trim() : text;
+                        showSelectionButton(selection.getRangeAt(0));
+                        return;
+                    }
+                }
+                hideSelectionButton();
+            };
+
+            document.addEventListener('mouseup', () => setTimeout(checkSelection, 30));
+            document.addEventListener('touchend', () => setTimeout(checkSelection, 120));
+            document.addEventListener('selectionchange', () => {
+                const text = window.getSelection().toString().trim();
+                if (!text) hideSelectionButton();
+            });
+        }
+
+        function showSelectionButton(range) {
+            const btnWrapper = document.getElementById('selectionActionBtn');
+            btnWrapper.classList.remove('hidden');
+
+            // On desktop/tablet, position right above the selected text
+            if (window.innerWidth >= 640) {
+                const rect = range.getBoundingClientRect();
+                const top = Math.max(72, rect.top - 56);
+                const left = Math.min(window.innerWidth - 220, Math.max(16, rect.left + rect.width / 2 - 95));
+                btnWrapper.style.top = `${top}px`;
+                btnWrapper.style.left = `${left}px`;
+                btnWrapper.style.bottom = 'auto';
+                btnWrapper.style.transform = 'none';
+            } else {
+                // On mobile, keep nicely anchored at bottom center
+                btnWrapper.style.top = 'auto';
+                btnWrapper.style.bottom = '24px';
+                btnWrapper.style.left = '50%';
+                btnWrapper.style.transform = 'translateX(-50%)';
+            }
+        }
+
+        function hideSelectionButton() {
+            document.getElementById('selectionActionBtn').classList.add('hidden');
+        }
+
+        function lookupSelectedPhrase() {
+            if (!state.selectedPhraseText) return;
+            const phrase = state.selectedPhraseText;
+            const context = state.selectedPhraseContext;
+            window.getSelection().removeAllRanges();
+            hideSelectionButton();
+            openLookupPopup(phrase, true, context);
+        }
+
+        // ==================== GEMINI API LOOKUP ====================
+        async function openLookupPopup(term, isPhrase, contextSentence) {
+            state.currentLookup = {
+                term: term,
+                isPhrase: isPhrase,
+                sentence: contextSentence || term,
+                result: null
+            };
+
+            // Update popup header immediately
+            document.getElementById('popupTerm').textContent = term;
+            document.getElementById('popupPos').classList.add('hidden');
+            document.getElementById('popupIpa').textContent = '';
+            document.getElementById('popupResult').classList.add('hidden');
+            document.getElementById('popupError').classList.add('hidden');
+            document.getElementById('popupLoading').classList.remove('hidden');
+            document.getElementById('translateSentenceWrapper').classList.toggle('hidden', isPhrase);
+
+            updateSaveButtonUI();
+
+            // Show popup
+            document.getElementById('lookupBackdrop').classList.remove('hidden');
+            document.getElementById('lookupPopup').classList.remove('hidden');
+
+            // Check in-memory cache first
+            const cacheKey = `${term.toLowerCase()}||${(contextSentence || '').slice(0, 80)}`;
+            if (state.cache.has(cacheKey)) {
+                displayLookupResult(state.cache.get(cacheKey));
+                return;
+            }
+
+            try {
+                const data = await fetchGeminiDefinition(term, isPhrase, contextSentence);
+                state.cache.set(cacheKey, data);
+                displayLookupResult(data);
+            } catch (err) {
+                document.getElementById('popupLoading').classList.add('hidden');
+                document.getElementById('popupError').classList.remove('hidden');
+            }
+        }
+
+        async function fetchGeminiDefinition(term, isPhrase, contextSentence) {
+            const apiKey = ""; // Canvas provides runtime key automatically
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const prompt = isPhrase
+                ? `You are a friendly English tutor for a Vietnamese child reading an English storybook.
+Explain the following English phrase or sentence in context:
+Phrase/Sentence: "${term}"
+Surrounding context: "${contextSentence}"
+
+Provide:
+- pos: "Cụm từ" or "Câu" or "Thành ngữ"
+- ipa: empty string "" (since it's a long phrase/sentence)
+- englishDefinition: A very simple, clear, kid-friendly English explanation or paraphrase (1-2 short sentences).
+- vietnameseMeaning: Natural, accurate Vietnamese translation of the phrase/sentence in this story's context.
+- kidNote: Optional short fun tip in Vietnamese explaining any idiom, grammar, or nuance (or empty string if not needed).`
+                : `You are a friendly English dictionary for a Vietnamese child reading an English storybook.
+Explain the English word "${term}" as it is used in this sentence:
+Sentence: "${contextSentence}"
+
+Provide:
+- pos: Part of speech in Vietnamese & English, e.g., "Danh từ (Noun)", "Động từ (Verb)", "Tính từ (Adj)", "Trạng từ (Adv)".
+- ipa: Standard IPA pronunciation, e.g., "/ˈlæn.tərn/".
+- englishDefinition: A simple, easy-to-understand English definition for a child (1 short sentence).
+- vietnameseMeaning: Accurate Vietnamese meaning matching the exact context of the sentence.
+- kidNote: Optional short fun hint in Vietnamese if it's a special word or has a cool root (or empty string).`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            pos: { type: "STRING" },
+                            ipa: { type: "STRING" },
+                            englishDefinition: { type: "STRING" },
+                            vietnameseMeaning: { type: "STRING" },
+                            kidNote: { type: "STRING" }
+                        },
+                        required: ["pos", "ipa", "englishDefinition", "vietnameseMeaning", "kidNote"]
+                    }
+                }
+            };
+
+            // Exponential backoff retry (1s, 2s, 4s)
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const json = await response.json();
+                    const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Empty response");
+                    return JSON.parse(text);
+                } catch (err) {
+                    if (attempt === delays.length) throw err;
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                }
+            }
+        }
+
+        function displayLookupResult(data) {
+            if (!state.currentLookup) return;
+            state.currentLookup.result = data;
+
+            document.getElementById('popupLoading').classList.add('hidden');
+            document.getElementById('popupError').classList.add('hidden');
+            document.getElementById('popupResult').classList.remove('hidden');
+
+            const posEl = document.getElementById('popupPos');
+            if (data.pos) {
+                posEl.textContent = data.pos;
+                posEl.classList.remove('hidden');
+            } else {
+                posEl.classList.add('hidden');
+            }
+
+            document.getElementById('popupIpa').textContent = data.ipa || '';
+            document.getElementById('popupViMeaning').textContent = data.vietnameseMeaning || '';
+            document.getElementById('popupEnMeaning').textContent = data.englishDefinition || '';
+
+            const noteBox = document.getElementById('popupNoteBox');
+            if (data.kidNote && data.kidNote.trim()) {
+                document.getElementById('popupNoteText').textContent = data.kidNote;
+                noteBox.classList.remove('hidden');
+            } else {
+                noteBox.classList.add('hidden');
+            }
+
+            applyLangModeToPopup();
+            updateSaveButtonUI();
+        }
+
+        function retryCurrentLookup() {
+            if (state.currentLookup) {
+                openLookupPopup(state.currentLookup.term, state.currentLookup.isPhrase, state.currentLookup.sentence);
+            }
+        }
+
+        function translateContainingSentence() {
+            if (state.currentLookup && state.currentLookup.sentence) {
+                openLookupPopup(state.currentLookup.sentence, true, state.currentLookup.sentence);
+            }
+        }
+
+        function closeLookupPopup() {
+            document.getElementById('lookupBackdrop').classList.add('hidden');
+            document.getElementById('lookupPopup').classList.add('hidden');
+            if (state.activeWordEl) {
+                state.activeWordEl.classList.remove('active-word');
+                state.activeWordEl = null;
+            }
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+        }
+
+        // ==================== AUDIO PRONUNCIATION (WEB SPEECH API) ====================
+        function speakText(text, rate = 1.0) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Trình duyệt không hỗ trợ đọc phát âm.');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = rate;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function speakCurrentTerm(rate) {
+            if (state.currentLookup && state.currentLookup.term) {
+                speakText(state.currentLookup.term, rate);
+            }
+        }
+
+        // ==================== VOCABULARY NOTEBOOK ====================
+        function toggleSaveCurrentTerm() {
+            if (!state.currentLookup || !state.currentLookup.result) {
+                showToast('Đợi một chút để tải nghĩa xong rồi lưu nhé!');
+                return;
+            }
+            const term = state.currentLookup.term;
+            const existingIdx = state.vocab.findIndex(v => v.term.toLowerCase() === term.toLowerCase());
+
+            if (existingIdx >= 0) {
+                state.vocab.splice(existingIdx, 1);
+                showToast('Đã bỏ lưu khỏi Sổ từ vựng');
+            } else {
+                state.vocab.unshift({
+                    id: Date.now(),
+                    term: term,
+                    pos: state.currentLookup.result.pos || '',
+                    ipa: state.currentLookup.result.ipa || '',
+                    en: state.currentLookup.result.englishDefinition || '',
+                    vi: state.currentLookup.result.vietnameseMeaning || ''
+                });
+                showToast('⭐ Đã lưu vào Sổ từ vựng của bé!');
+            }
+
+            localStorage.setItem('mr_vocab_v1', JSON.stringify(state.vocab));
+            updateSaveButtonUI();
+            renderVocabList();
+        }
+
+        function updateSaveButtonUI() {
+            const btn = document.getElementById('saveVocabBtn');
+            const icon = document.getElementById('saveVocabIcon');
+            const text = document.getElementById('saveVocabText');
+            if (!state.currentLookup) return;
+
+            const isSaved = state.vocab.some(v => v.term.toLowerCase() === state.currentLookup.term.toLowerCase());
+            if (isSaved) {
+                btn.classList.add('bg-amber-500', 'text-white', 'border-amber-500');
+                icon.textContent = '⭐';
+                text.textContent = 'Đã lưu';
+            } else {
+                btn.classList.remove('bg-amber-500', 'text-white', 'border-amber-500');
+                icon.textContent = '☆';
+                text.textContent = 'Lưu từ';
+            }
+        }
+
+        function renderVocabList() {
+            const badge = document.getElementById('vocabCountBadge');
+            badge.textContent = state.vocab.length;
+
+            const container = document.getElementById('vocabList');
+            if (state.vocab.length === 0) {
+                container.innerHTML = `
+                    <div class="py-16 text-center text-muted">
+                        <div class="text-4xl mb-3">📓</div>
+                        <p class="font-bold text-sm">Sổ từ vựng còn trống</p>
+                        <p class="text-xs mt-1">Khi tra từ mới, bé bấm <strong>☆ Lưu từ</strong> để ôn lại sau nhé!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.vocab.map(item => `
+                <div class="p-4 rounded-2xl subtle-bg border space-y-2" style="border-color: var(--border-color);">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h4 class="font-extrabold text-base text-amber-600 dark:text-amber-400">${escapeAttr(item.term)}</h4>
+                            <div class="flex items-center gap-2 text-xs text-muted">
+                                ${item.pos ? `<span>${escapeAttr(item.pos)}</span>` : ''}
+                                ${item.ipa ? `<span class="font-mono">${escapeAttr(item.ipa)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="speakText('${escapeAttr(item.term)}', 1.0)" class="p-1.5 rounded-lg hover:bg-amber-500/20" title="Đọc chuẩn">🔊</button>
+                            <button onclick="speakText('${escapeAttr(item.term)}', 0.68)" class="p-1.5 rounded-lg hover:bg-amber-500/20" title="Đọc chậm">🐢</button>
+                            <button onclick="deleteVocabItem(${item.id})" class="p-1.5 rounded-lg hover:bg-red-500/20 text-red-500" title="Xóa">🗑️</button>
+                        </div>
+                    </div>
+                    <p class="text-sm font-bold">🇻🇳 ${escapeAttr(item.vi)}</p>
+                    <p class="text-xs text-muted">🇬🇧 ${escapeAttr(item.en)}</p>
+                </div>
+            `).join('');
+        }
+
+        function deleteVocabItem(id) {
+            state.vocab = state.vocab.filter(v => v.id !== id);
+            localStorage.setItem('mr_vocab_v1', JSON.stringify(state.vocab));
+            renderVocabList();
+            updateSaveButtonUI();
+        }
+
+        function toggleVocabDrawer(open) {
+            const drawer = document.getElementById('vocabDrawer');
+            const backdrop = document.getElementById('vocabBackdrop');
+            if (open) {
+                backdrop.classList.remove('hidden');
+                drawer.classList.remove('translate-x-full');
+            } else {
+                backdrop.classList.add('hidden');
+                drawer.classList.add('translate-x-full');
+            }
+        }
+
+        // ==================== LOCAL FILE UPLOAD & PARSING ====================
+        function openLibraryModal() {
+            document.getElementById('unsupportedFileNotice').classList.add('hidden');
+            document.getElementById('libraryModal').classList.remove('hidden');
+        }
+
+        function closeLibraryModal() {
+            document.getElementById('libraryModal').classList.add('hidden');
+        }
+
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            event.target.value = ''; // Reset input
+
+            const fileName = file.name;
+            const ext = fileName.split('.').pop().toLowerCase();
+
+            // Friendly notice for binary legacy formats
+            if (['prc', 'mobi', 'doc'].includes(ext)) {
+                document.getElementById('unsupportedExtLabel').textContent = `.${ext.toUpperCase()}`;
+                document.getElementById('unsupportedFileNotice').classList.remove('hidden');
+                return;
+            }
+
+            closeLibraryModal();
+            showBookLoading(true, `Đang mở tệp "${fileName}"...`);
+
+            try {
+                let pages = [];
+                if (ext === 'txt') {
+                    const text = await readFileAsText(file);
+                    pages = paginateParagraphs(splitTextToParagraphs(text));
+                } else if (ext === 'pdf') {
+                    pages = await parsePdfFile(file);
+                } else if (ext === 'docx') {
+                    pages = await parseDocxFile(file);
+                } else if (ext === 'epub') {
+                    pages = await parseEpubFile(file);
+                } else {
+                    throw new Error('Định dạng tệp chưa được hỗ trợ.');
+                }
+
+                if (!pages.length || pages.every(p => p.length === 0)) {
+                    throw new Error('Không tìm thấy nội dung chữ trong tệp này (có thể đây là tệp PDF dạng ảnh scan).');
+                }
+
+                state.book = {
+                    title: fileName.replace(/\.[^/.]+$/, ""),
+                    subtitle: `Tệp ${ext.toUpperCase()} • ${pages.length} trang`,
+                    source: `Tệp ${ext.toUpperCase()}`,
+                    pages: pages
+                };
+                state.currentPage = 0;
+                showBookLoading(false);
+                renderCurrentPage();
+                showToast(`Đã mở thành công: ${state.book.title}`);
+            } catch (err) {
+                showBookLoading(false);
+                showToast(err.message || 'Có lỗi khi đọc tệp sách.');
+            }
+        }
+
+        function showBookLoading(isLoading, text = '') {
+            document.getElementById('bookLoadingState').classList.toggle('hidden', !isLoading);
+            document.getElementById('storyContent').classList.toggle('hidden', isLoading);
+            if (text) document.getElementById('bookLoadingText').textContent = text;
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error('Không thể đọc tệp TXT.'));
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
+        function splitTextToParagraphs(text) {
+            return text
+                .replace(/\r\n/g, '\n')
+                .split(/\n\s*\n+/)
+                .map(p => p.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim())
+                .filter(p => p.length > 0);
+        }
+
+        /**
+         * Groups paragraphs into comfortable reading pages (~220 words per page)
+         */
+        function paginateParagraphs(paragraphs, wordsPerPage = 220) {
+            const pages = [];
+            let currentPage = [];
+            let wordCount = 0;
+
+            for (const para of paragraphs) {
+                const words = para.split(/\s+/).length;
+                if (wordCount + words > wordsPerPage && currentPage.length > 0) {
+                    pages.push(currentPage);
+                    currentPage = [para];
+                    wordCount = words;
+                } else {
+                    currentPage.push(para);
+                    wordCount += words;
+                }
+            }
+            if (currentPage.length > 0) pages.push(currentPage);
+            return pages;
+        }
+
+        // PDF Parser using pdf.js
+        async function parsePdfFile(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            const pages = [];
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                
+                // Reconstruct lines/paragraphs cleanly using Y-coordinates
+                let lastY = null;
+                let currentPara = '';
+                const pageParas = [];
+
+                for (const item of textContent.items) {
+                    const str = item.str;
+                    if (!str.trim()) continue;
+                    const y = item.transform[5];
+
+                    if (lastY !== null && Math.abs(y - lastY) > 18) {
+                        if (currentPara.trim()) pageParas.push(currentPara.trim());
+                        currentPara = str;
+                    } else {
+                        currentPara += (currentPara && !currentPara.endsWith(' ') ? ' ' : '') + str;
+                    }
+                    lastY = y;
+                }
+                if (currentPara.trim()) pageParas.push(currentPara.trim());
+                if (pageParas.length > 0) pages.push(pageParas);
+            }
+            return pages;
+        }
+
+        // DOCX Parser using mammoth.js
+        async function parseDocxFile(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.extractRawText({ arrayBuffer });
+            const paragraphs = splitTextToParagraphs(result.value);
+            return paginateParagraphs(paragraphs);
+        }
+
+        // EPUB Parser using JSZip
+        async function parseEpubFile(file) {
+            const zip = await JSZip.loadAsync(file);
+            const containerXml = await zip.file('META-INF/container.xml')?.async('string');
+            if (!containerXml) throw new Error('Tệp EPUB không hợp lệ.');
+
+            const parser = new DOMParser();
+            const containerDoc = parser.parseFromString(containerXml, 'application/xml');
+            const opfPath = containerDoc.querySelector('rootfile')?.getAttribute('full-path');
+            if (!opfPath) throw new Error('Không tìm thấy cấu trúc sách EPUB.');
+
+            const opfDir = opfPath.includes('/') ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1) : '';
+            const opfXml = await zip.file(opfPath)?.async('string');
+            const opfDoc = parser.parseFromString(opfXml, 'application/xml');
+
+            // Map manifest items
+            const manifest = {};
+            opfDoc.querySelectorAll('manifest item').forEach(item => {
+                manifest[item.getAttribute('id')] = item.getAttribute('href');
+            });
+
+            // Read spine in order
+            const spineItems = Array.from(opfDoc.querySelectorAll('spine itemref'))
+                .map(ref => manifest[ref.getAttribute('idref')])
+                .filter(Boolean);
+
+            const allParagraphs = [];
+            for (const href of spineItems) {
+                const fullPath = decodeURIComponent(opfDir + href);
+                const chapterFile = zip.file(fullPath);
+                if (!chapterFile) continue;
+
+                const htmlStr = await chapterFile.async('string');
+                const doc = parser.parseFromString(htmlStr, 'text/html');
+                const elements = doc.querySelectorAll('h1, h2, h3, p');
+                elements.forEach(el => {
+                    const txt = el.textContent.replace(/\s+/g, ' ').trim();
+                    if (txt.length > 1) allParagraphs.push(txt);
+                });
+            }
+
+            return paginateParagraphs(allParagraphs);
+        }
+
+        // ==================== SETTINGS & PREFERENCES ====================
+        function toggleSettingsPanel(forceState) {
+            const panel = document.getElementById('settingsPanel');
+            if (typeof forceState === 'boolean') {
+                panel.classList.toggle('hidden', !forceState);
+            } else {
+                panel.classList.toggle('hidden');
+            }
+        }
+
+        function setLangMode(mode) {
+            state.langMode = mode;
+            localStorage.setItem('mr_langMode', mode);
+            applyLangModeUI();
+            applyLangModeToPopup();
+        }
+
+        function applyLangModeUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-lang-btn') === state.langMode;
+                btn.classList.toggle('bg-amber-500', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('shadow-sm', isActive);
+                btn.classList.toggle('text-muted', !isActive);
+            });
+        }
+
+        function applyLangModeToPopup() {
+            const viBox = document.getElementById('popupViBox');
+            const enBox = document.getElementById('popupEnBox');
+            viBox.classList.toggle('hidden', state.langMode === 'en');
+            enBox.classList.toggle('hidden', state.langMode === 'vi');
+        }
+
+        function setTriggerMode(mode) {
+            state.triggerMode = mode;
+            localStorage.setItem('mr_triggerMode', mode);
+            applyTriggerModeUI();
+            showToast(mode === 'tap' ? 'Đã chuyển sang: Chạm nhẹ để tra từ' : 'Đã chuyển sang: Nhấn giữ 0.4 giây để tra từ');
+        }
+
+        function applyTriggerModeUI() {
+            const tapBtn = document.getElementById('triggerTapBtn');
+            const longBtn = document.getElementById('triggerLongBtn');
+            const isTap = state.triggerMode === 'tap';
+
+            tapBtn.className = `py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${isTap ? 'bg-amber-500 text-white shadow-sm' : 'text-muted'}`;
+            longBtn.className = `py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${!isTap ? 'bg-amber-500 text-white shadow-sm' : 'text-muted'}`;
+
+            const tipText = document.getElementById('tipBannerText');
+            if (tipText) {
+                tipText.innerHTML = isTap
+                    ? '<strong>Mẹo nhỏ:</strong> Chạm nhẹ vào từ tiếng Anh để xem nghĩa & nghe đọc. Hoặc <strong>bôi đen cả cụm từ / câu</strong> để dịch nhé!'
+                    : '<strong>Mẹo nhỏ:</strong> Nhấn giữ (0.4 giây) vào từ tiếng Anh để xem nghĩa. Hoặc <strong>bôi đen cả cụm từ / câu</strong> để dịch nhé!';
+            }
+        }
+
+        function setTheme(theme) {
+            state.theme = theme;
+            localStorage.setItem('mr_theme', theme);
+            applyTheme(theme);
+        }
+
+        function applyTheme(theme) {
+            document.body.setAttribute('data-theme', theme);
+            ['sepia', 'light', 'dark'].forEach(t => {
+                const btn = document.getElementById(`theme${t.charAt(0).toUpperCase() + t.slice(1)}Btn`);
+                if (btn) {
+                    btn.classList.toggle('border-amber-500', t === theme);
+                    btn.classList.toggle('border-transparent', t !== theme);
+                }
+            });
+        }
+
+        function changeFontSize(delta) {
+            state.fontSize = Math.min(32, Math.max(14, state.fontSize + delta));
+            localStorage.setItem('mr_fontSize', state.fontSize);
+            applyTypography();
+        }
+
+        function setLineHeight(lh) {
+            state.lineHeight = lh;
+            localStorage.setItem('mr_lineHeight', lh);
+            applyTypography();
+        }
+
+        function setFontFamily(family) {
+            state.fontFamily = family;
+            localStorage.setItem('mr_fontFamily', family);
+            applyTypography();
+        }
+
+        function applyTypography() {
+            const content = document.getElementById('storyContent');
+            content.style.fontSize = `${state.fontSize}px`;
+            content.style.lineHeight = state.lineHeight;
+            document.getElementById('fontSizeLabel').textContent = `${state.fontSize}px`;
+
+            content.classList.toggle('font-serif-book', state.fontFamily === 'serif');
+            content.classList.toggle('font-sans-kid', state.fontFamily === 'sans');
+
+            // Update settings buttons
+            document.getElementById('fontSerifBtn').className = `py-1.5 rounded-lg text-xs font-semibold font-serif-book ${state.fontFamily === 'serif' ? 'bg-amber-500 text-white shadow-sm' : 'text-muted'}`;
+            document.getElementById('fontSansBtn').className = `py-1.5 rounded-lg text-xs font-semibold font-sans-kid ${state.fontFamily === 'sans' ? 'bg-amber-500 text-white shadow-sm' : 'text-muted'}`;
+
+            document.getElementById('lhCompactBtn').className = `flex-1 h-8 rounded-lg text-xs font-semibold ${state.lineHeight <= 1.7 ? 'bg-amber-500 text-white shadow-sm' : 'text-muted'}`;
+            document.getElementById('lhRelaxedBtn').className = `flex-1 h-8 rounded-lg text-xs font-semibold ${state.lineHeight > 1.7 ? 'bg-amber-500 text-white shadow-sm' : 'text-muted'}`;
+        }
+
+        // ==================== TOAST HELPER ====================
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
