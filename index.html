@@ -27,6 +27,7 @@
             --text-primary: #3B2F2F; --text-secondary: #6E5D53; --border-color: #E6D9BE;
             --accent-color: #D97706; --word-hover-bg: rgba(217,119,6,0.16);
             --word-active-bg: rgba(217,119,6,0.32); --reading-bg: rgba(217,119,6,0.12);
+            --para-gap: 1.15em;
         }
         [data-theme="light"] {
             --bg-page: #FFFFFF; --bg-surface: #FFFFFF; --bg-subtle: #F1F5F9;
@@ -54,7 +55,11 @@
         .word-token { display: inline; border-radius: 5px; padding: 1px; cursor: pointer; -webkit-touch-callout: none; }
         .word-token:hover { background-color: var(--word-hover-bg); }
         .word-token.active-word { background-color: var(--word-active-bg); box-shadow: 0 0 0 2px var(--word-active-bg); }
-        .para-block { border-radius: 10px; padding: 4px 6px; margin: 0 -6px 0.9em; border-left: 3px solid transparent; transition: background-color 0.2s, border-color 0.2s; }
+        .para-block {
+            display: block; border-radius: 10px; padding: 3px 6px;
+            margin: 0 -6px var(--para-gap); border-left: 3px solid transparent;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
         .para-block.reading-active { background-color: var(--reading-bg); border-left-color: var(--accent-color); }
         .swipe-track {
             display: flex; flex-direction: row; overflow-x: auto; overflow-y: hidden;
@@ -151,7 +156,7 @@
             </div>
             <button type="button" onclick="cancelFileLoading()" class="mt-5 px-4 py-2 rounded-xl subtle-bg border text-xs font-bold text-red-600 active:scale-95" style="border-color:var(--border-color);">✕ Hủy tải sách</button>
         </div>
-        <div id="storyContent" class="font-serif-book select-text" style="font-size:20px; line-height:1.9;"></div>
+        <div id="storyContent" class="font-serif-book select-text" style="font-size:20px; line-height:1.95;"></div>
     </main>
 
     <!-- ULTRA-THIN STATUS STRIP -->
@@ -175,6 +180,7 @@
                 <button onclick="toggleSettingsPanel(false)" class="p-1.5 rounded-xl subtle-bg text-muted">✕</button>
             </div>
             <div class="space-y-4 text-sm">
+                <!-- LOA ĐỌC TRUYỆN -->
                 <div class="p-3.5 rounded-2xl subtle-bg border space-y-3" style="border-color:var(--border-color);">
                     <div class="flex items-center justify-between gap-2">
                         <label class="text-xs font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400">🔊 Loa đọc truyện</label>
@@ -214,6 +220,37 @@
                     </div>
                 </div>
 
+                <!-- NGẮT DÒNG & KHOẢNG CÁCH ĐOẠN -->
+                <div>
+                    <label class="block text-xs font-semibold text-muted mb-1.5">Xuống dòng &amp; Tách đoạn</label>
+                    <div class="grid grid-cols-3 gap-1 subtle-bg p-1 rounded-xl">
+                        <button onclick="setSplitMode('smart')" data-splitmode-btn="smart" class="splitmode-btn py-1.5 px-1 rounded-lg text-xs font-bold">Tự tách đoạn</button>
+                        <button onclick="setSplitMode('sentence')" data-splitmode-btn="sentence" class="splitmode-btn py-1.5 px-1 rounded-lg text-xs font-bold">Tách từng câu</button>
+                        <button onclick="setSplitMode('raw')" data-splitmode-btn="raw" class="splitmode-btn py-1.5 px-1 rounded-lg text-xs font-bold">Bản gốc</button>
+                    </div>
+                    <p id="splitModeHelp" class="text-[11px] text-muted mt-1"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-muted mb-1.5">Cách giữa các đoạn</label>
+                        <div class="grid grid-cols-3 gap-0.5 subtle-bg rounded-xl p-1">
+                            <button onclick="setParaGap(0.7)" data-paragap-btn="0.7" class="paragap-btn h-8 rounded-lg text-[11px] font-bold">Gọn</button>
+                            <button onclick="setParaGap(1.15)" data-paragap-btn="1.15" class="paragap-btn h-8 rounded-lg text-[11px] font-bold">Vừa</button>
+                            <button onclick="setParaGap(1.65)" data-paragap-btn="1.65" class="paragap-btn h-8 rounded-lg text-[11px] font-bold">Rộng</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-muted mb-1.5">Giãn dòng</label>
+                        <div class="grid grid-cols-3 gap-0.5 subtle-bg rounded-xl p-1">
+                            <button onclick="setLineHeight(1.65)" data-lh-btn="1.65" class="lh-btn h-8 rounded-lg text-[11px] font-bold">Vừa</button>
+                            <button onclick="setLineHeight(1.95)" data-lh-btn="1.95" class="lh-btn h-8 rounded-lg text-[11px] font-bold">Thoáng</button>
+                            <button onclick="setLineHeight(2.2)" data-lh-btn="2.2" class="lh-btn h-8 rounded-lg text-[11px] font-bold">Rộng</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 CHẾ ĐỘ CUỘN -->
                 <div>
                     <label class="block text-xs font-semibold text-muted mb-1.5">Chế độ đọc sách</label>
                     <div class="grid grid-cols-3 gap-1 subtle-bg p-1 rounded-xl">
@@ -221,7 +258,7 @@
                         <button onclick="setScrollMode('horizontal')" data-scrollmode-btn="horizontal" class="scrollmode-btn py-2 px-1 rounded-lg text-xs font-bold">↔️ Cuộn ngang</button>
                         <button onclick="setScrollMode('combined')" data-scrollmode-btn="combined" class="scrollmode-btn py-2 px-1 rounded-lg text-xs font-bold">🔀 Kết hợp</button>
                     </div>
-                    <p id="scrollModeHelpText" class="text-[11px] text-muted mt-1.5"></p>
+                    <p id="scrollModeHelpText" class="text-[11px] text-muted mt-1"></p>
                 </div>
 
                 <div>
@@ -252,26 +289,18 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-muted mb-1.5">Giãn dòng</label>
-                        <div class="flex items-center justify-between subtle-bg rounded-xl p-1">
-                            <button onclick="setLineHeight(1.6)" id="lhCompactBtn" class="flex-1 h-8 rounded-lg text-xs font-semibold">Vừa</button>
-                            <button onclick="setLineHeight(1.9)" id="lhRelaxedBtn" class="flex-1 h-8 rounded-lg text-xs font-semibold">Thoáng</button>
+                        <label class="block text-xs font-semibold text-muted mb-1.5">Kiểu chữ</label>
+                        <div class="grid grid-cols-2 gap-1 subtle-bg p-1 rounded-xl">
+                            <button onclick="setFontFamily('serif')" id="fontSerifBtn" class="h-8 rounded-lg text-xs font-semibold font-serif-book">Sách</button>
+                            <button onclick="setFontFamily('sans')" id="fontSansBtn" class="h-8 rounded-lg text-xs font-semibold font-sans-kid">Tròn</button>
                         </div>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-muted mb-1.5">Kiểu chữ</label>
-                    <div class="grid grid-cols-2 gap-1.5 subtle-bg p-1 rounded-xl">
-                        <button onclick="setFontFamily('serif')" id="fontSerifBtn" class="py-1.5 rounded-lg text-xs font-semibold font-serif-book">Sách truyện</button>
-                        <button onclick="setFontFamily('sans')" id="fontSansBtn" class="py-1.5 rounded-lg text-xs font-semibold font-sans-kid">Tròn dễ đọc</button>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ALERT / LARGE FILE DIALOG -->
+    <!-- ALERT DIALOG -->
     <div id="alertOverlay" onclick="if(event.target===this)closeAlertModal()" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
         <div class="w-full max-w-md surface-card border rounded-3xl shadow-2xl p-5 space-y-3 animate-pop">
             <h3 id="alertTitle" class="font-extrabold text-base text-amber-700 dark:text-amber-400 font-sans-kid">Thông báo</h3>
@@ -285,7 +314,7 @@
         <button onclick="lookupSelectedPhrase()" class="pointer-events-auto flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-sm shadow-xl border-2 border-white/30 active:scale-95 animate-pop">✨ Tra cụm từ / câu này</button>
     </div>
 
-    <!-- MỤC LỤC DRAWER (SUPPORT 6,000+ CHAPTERS + QUICK JUMP) -->
+    <!-- MỤC LỤC DRAWER -->
     <div id="tocBackdrop" onclick="toggleTocDrawer(false)" class="hidden fixed inset-0 bg-black/40 z-40"></div>
     <aside id="tocDrawer" class="fixed top-0 left-0 bottom-0 z-50 w-[88vw] max-w-md surface-card border-r shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col" style="padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);">
         <div class="p-4 border-b flex items-center justify-between gap-2" style="border-color:var(--border-color);">
@@ -298,7 +327,7 @@
         <div class="px-4 py-2.5 border-b space-y-2" style="border-color:var(--border-color);">
             <input id="tocSearchInput" type="text" oninput="renderTocList(this.value)" placeholder="🔍 Tìm tên hoặc số chương..." class="w-full px-3.5 py-2 rounded-xl subtle-bg border text-sm" style="border-color:var(--border-color);">
             <div class="flex items-center gap-2">
-                <input id="tocJumpInput" type="number" min="1" placeholder="Nhập số chương (vd: 500)" class="flex-1 px-3 py-1.5 rounded-xl subtle-bg border text-xs" style="border-color:var(--border-color);">
+                <input id="tocJumpInput" type="number" min="1" placeholder="Nhập số chương (vd: 2463)" class="flex-1 px-3 py-1.5 rounded-xl subtle-bg border text-xs" style="border-color:var(--border-color);">
                 <button type="button" onclick="quickJumpChapterInput()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 text-white font-bold text-xs active:scale-95">Đi tới</button>
             </div>
         </div>
@@ -414,7 +443,7 @@
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
 
-        // ==================== INDEXEDDB v2 (CHUNKED CHAPTER STORAGE FOR HUGE BOOKS) ====================
+        // ==================== INDEXEDDB v2 (GIỮ NGUYÊN DỮ LIỆU ĐÃ LƯU) ====================
         const DB_NAME = 'MagicReaderBooksDB', DB_VERSION = 2, BOOK_STORE = 'books', CHUNK_STORE = 'chunks';
         const CHUNK_SIZE = 10;
 
@@ -516,24 +545,30 @@
             horizontal: { badge:'↔️ Cuộn ngang', help:'Vuốt ngang sang trái / phải để lật từng trang trong chương.' },
             combined: { badge:'🔀 Kết hợp', help:'Vừa kéo dọc đọc hết chương, vừa vuốt ngang sang chương khác.' }
         };
+        const SPLIT_INFO = {
+            smart: 'Tự xuống dòng trước lời thoại (- ...) và tách đoạn dài gọn mắt.',
+            sentence: 'Hết mỗi câu sẽ tự xuống dòng riêng có khoảng cách rõ ràng.',
+            raw: 'Giữ nguyên bố cục ngắt đoạn gốc của tệp sách.'
+        };
 
         const state = {
-            book: null, // { id, title, source, isUploaded, isChunked, totalChunks, chapterMeta:[{title}], chapters?(legacy) }
+            book: null,
             curChapterParagraphs: [],
-            curChapterPages: [], // [{ paragraphs, chapterParaIndices }]
-            chapterCache: new Map(), // LRU max 8 chapters
+            curChapterPages: [],
+            chapterCache: new Map(),
             savedBooks: [], hudVisible: false,
             scrollMode: localStorage.getItem('mr_scrollMode') || 'vertical',
+            splitMode: localStorage.getItem('mr_splitMode') || 'smart',
+            paraGap: parseFloat(localStorage.getItem('mr_paraGap')) || 1.15,
             audioScope: localStorage.getItem('mr_audioScope') || 'page',
             audioEngine: localStorage.getItem('mr_audioEngine') || 'bg',
-            currentChapter: 0,
-            currentPage: 0, // page index inside currentChapter
+            currentChapter: 0, currentPage: 0,
             readRate: parseFloat(localStorage.getItem('mr_readRate')) || 0.85,
             readAccent: localStorage.getItem('mr_readAccent') || 'en-US',
             langMode: localStorage.getItem('mr_langMode') || 'both',
             theme: localStorage.getItem('mr_theme') || 'sepia',
             fontSize: parseInt(localStorage.getItem('mr_fontSize')) || 20,
-            lineHeight: parseFloat(localStorage.getItem('mr_lineHeight')) || 1.9,
+            lineHeight: parseFloat(localStorage.getItem('mr_lineHeight')) || 1.95,
             fontFamily: localStorage.getItem('mr_fontFamily') || 'serif',
             vocab: JSON.parse(localStorage.getItem('mr_vocab_v1') || '[]'),
             progressMap: JSON.parse(localStorage.getItem('mr_progress_v1') || '{}'),
@@ -545,10 +580,78 @@
         let hudPressTimer = null, hudLongPressTriggered = false, pressStartX = 0, pressStartY = 0;
         let isProgrammaticScroll = false, trackScrollTimer = null, loadAbortFlag = false, pendingLargeFile = null;
 
+        // ==================== SMART PARAGRAPH & DIALOGUE FORMATTER (NO LOOKBEHIND - 100% iOS SAFE) ====================
+        function splitSentencesSafe(str) {
+            const marked = str.replace(/\b(Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|vs|etc|No|Ch|Vol)\./gi, '$1\u0001');
+            const raw = marked.replace(/([.?!…»”"])\s+(?=[A-Z\u00C0-\u00DE\u0102\u0110\u0128\u0168\u01A0\u01AF\u1EA0-\u1EF8“"‘'«\-–—])/g, '$1\n').split('\n');
+            return raw.map(s => s.replace(/\u0001/g, '.').trim()).filter(Boolean);
+        }
+
+        function formatParagraphsForReading(rawParagraphs) {
+            if (!rawParagraphs || !rawParagraphs.length) return [];
+            if (state.splitMode === 'raw') {
+                return rawParagraphs.map(p => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+            }
+
+            const out = [];
+            for (const raw of rawParagraphs) {
+                if (!raw) continue;
+                const lines = String(raw)
+                    .replace(/[\u2028\u2029\u0085]/g, '\n')
+                    .split(/\r?\n+/)
+                    .map(s => s.replace(/\s+/g, ' ').trim())
+                    .filter(Boolean);
+
+                for (let line of lines) {
+                    // Tách xuống dòng trước dấu gạch đầu dòng thoại sau dấu kết thúc câu / dấu hai chấm
+                    line = line
+                        .replace(/([.?!:…»”"’'])\s+([-–—]\s*\S)/g, '$1\n$2')
+                        .replace(/([”"])\s+(?=[“"])/g, '$1\n')
+                        .replace(/(:)\s+(?=[“"])/g, '$1\n');
+
+                    const segments = line.split('\n').map(s => s.trim()).filter(Boolean);
+
+                    for (const seg of segments) {
+                        const sentences = splitSentencesSafe(seg);
+                        if (state.splitMode === 'sentence') {
+                            sentences.forEach(s => out.push(s));
+                            continue;
+                        }
+
+                        // Chế độ 'smart': nếu đoạn bắt đầu bằng lời thoại dài hoặc khối văn dính > 165 ký tự -> tách gọn 1-2 câu/đoạn
+                        if (seg.length <= 165 || sentences.length <= 1) {
+                            out.push(seg);
+                            continue;
+                        }
+
+                        let buf = '';
+                        for (let i = 0; i < sentences.length; i++) {
+                            const s = sentences[i];
+                            const isDialogueStart = /^[-–—]\s*/.test(buf);
+                            if (!buf) {
+                                buf = s;
+                            } else if (isDialogueStart && buf.length >= 25 && !/^[-–—]/.test(s) && buf.length + s.length > 110) {
+                                // Tách lời thoại riêng với câu dẫn/miêu tả tiếp theo cho thoáng mắt
+                                out.push(buf);
+                                buf = s;
+                            } else if (buf.length + s.length + 1 <= 165) {
+                                buf += ' ' + s;
+                            } else {
+                                out.push(buf);
+                                buf = s;
+                            }
+                        }
+                        if (buf) out.push(buf);
+                    }
+                }
+            }
+            return out.length ? out : rawParagraphs;
+        }
+
         // ==================== INIT ====================
         window.onload = async function() {
             applyTheme(state.theme); applyLangModeUI(); applyTypography();
-            applyAudioControlsUI(); applyScrollModeUI(); renderVocabList();
+            applyAudioControlsUI(); applyScrollModeUI(); applySplitModeUI(); renderVocabList();
             setupBackgroundAudioEvents(); setupReaderInteractions(); setupSelectionListener();
 
             if ('speechSynthesis' in window) {
@@ -566,7 +669,7 @@
                     const info = JSON.parse(crashedUpload);
                     showAlertModal(
                         '⚠️ Tệp trước đó gặp giới hạn bộ nhớ iOS',
-                        `<p>Tệp <strong>${escapeAttr(info.name)}</strong> (${info.sizeMB} MB) khiến iOS khởi động lại trình duyệt. Bạn hãy thử mở lại bằng bộ đọc tiết kiệm RAM mới vừa cập nhật nhé!</p>`,
+                        `<p>Tệp <strong>${escapeAttr(info.name)}</strong> (${info.sizeMB} MB) khiến iOS khởi động lại trình duyệt. Bạn hãy thử mở lại nhé!</p>`,
                         [{ label: 'Đã hiểu', primary: true, onClick: closeAlertModal }]
                     );
                 } catch (e) {}
@@ -587,7 +690,7 @@
                 if (state.savedBooks.length > 0) await openSavedBookObject(state.savedBooks[0], false);
                 else await loadSampleStory(0, false);
             }
-            if (!crashedUpload) setTimeout(() => showToast('💡 Nhấn giữ màn hình để mở thanh công cụ • Chạm từ để tra nghĩa', 3400), 600);
+            if (!crashedUpload) setTimeout(() => showToast('💡 Nhấn giữ màn hình để mở thanh công cụ • Chạm từ để tra nghĩa', 3200), 600);
         };
 
         // ==================== ALERT & HUD ====================
@@ -618,7 +721,7 @@
         }
         function toggleHud() { setHudVisible(!state.hudVisible); }
 
-        // ==================== ON-DEMAND CHAPTER LOADER (ZERO RAM BLOAT) ====================
+        // ==================== ON-DEMAND CHAPTER LOADER ====================
         function getTotalChapters() { return state.book?.chapterMeta?.length || 0; }
 
         async function getChapterParagraphs(book, chIdx) {
@@ -644,7 +747,7 @@
             return paras;
         }
 
-        function paginateChapter(paragraphs, wordsPerPage = 195) {
+        function paginateChapter(paragraphs, wordsPerPage = 180) {
             const pages = []; let cur = [], indices = [], wc = 0;
             for (let i = 0; i < paragraphs.length; i++) {
                 const p = paragraphs[i], w = p.split(/\s+/).length;
@@ -739,7 +842,7 @@
             state.currentPage = s ? Math.max(0, s.localPage || 0) : 0;
         }
 
-        // ==================== SCROLL MODES & FAST VIEWPORT ====================
+        // ==================== SCROLL, SPLIT & VIEWPORT ====================
         async function setScrollMode(mode) {
             if (state.scrollMode === mode) return;
             stopAudio(false);
@@ -759,6 +862,23 @@
             document.getElementById('currentScrollModeBadge').textContent = info.badge;
         }
 
+        async function setSplitMode(mode) {
+            if (state.splitMode === mode) return;
+            stopAudio(false);
+            state.splitMode = mode;
+            localStorage.setItem('mr_splitMode', mode);
+            applySplitModeUI();
+            await renderBookView();
+            showToast(mode === 'sentence' ? 'Đã bật: Tách riêng từng câu' : (mode === 'smart' ? 'Đã bật: Tự tách đoạn gọn' : 'Đã chuyển về bố cục gốc'));
+        }
+        function applySplitModeUI() {
+            document.querySelectorAll('.splitmode-btn').forEach(btn => {
+                const act = btn.getAttribute('data-splitmode-btn') === state.splitMode;
+                btn.classList.toggle('bg-amber-500', act); btn.classList.toggle('text-white', act); btn.classList.toggle('text-muted', !act);
+            });
+            document.getElementById('splitModeHelp').textContent = SPLIT_INFO[state.splitMode] || SPLIT_INFO.smart;
+        }
+
         function escapeAttr(str) {
             return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
         }
@@ -774,7 +894,7 @@
             } catch (e) { return escapeAttr(text); }
         }
         function renderCleanParagraphsHtml(paragraphs, indices = null) {
-            return paragraphs.map((p, i) => `<p class="para-block leading-relaxed" data-ch-para="${indices ? indices[i] : i}">${tokenizeParagraph(p)}</p>`).join('');
+            return paragraphs.map((p, i) => `<p class="para-block" data-ch-para="${indices ? indices[i] : i}">${tokenizeParagraph(p)}</p>`).join('');
         }
 
         async function renderBookView() {
@@ -783,8 +903,9 @@
             if (!totalCh) return;
             state.currentChapter = Math.min(Math.max(0, state.currentChapter), totalCh - 1);
 
-            state.curChapterParagraphs = await getChapterParagraphs(state.book, state.currentChapter);
-            state.curChapterPages = paginateChapter(state.curChapterParagraphs, 195);
+            const rawParas = await getChapterParagraphs(state.book, state.currentChapter);
+            state.curChapterParagraphs = formatParagraphsForReading(rawParas);
+            state.curChapterPages = paginateChapter(state.curChapterParagraphs, 180);
             if (state.currentPage >= state.curChapterPages.length) state.currentPage = 0;
 
             const chTitle = state.book.chapterMeta[state.currentChapter]?.title || `Chương ${state.currentChapter + 1}`;
@@ -797,7 +918,7 @@
                 const nextBtn = state.currentChapter < totalCh - 1
                     ? `<div class="mt-6 pt-4 border-t border-dashed flex justify-end" style="border-color:var(--border-color);"><button onclick="nextChapter()" class="px-4 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-xs sm:text-sm">Chương tiếp theo →</button></div>`
                     : '';
-                container.innerHTML = `<h2 class="text-lg sm:text-xl font-bold text-amber-700 dark:text-amber-400 mb-4 pb-2 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(chTitle)}</h2>`
+                container.innerHTML = `<h2 class="text-lg sm:text-xl font-bold text-amber-700 dark:text-amber-400 mb-5 pb-2 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(chTitle)}</h2>`
                     + renderCleanParagraphsHtml(state.curChapterParagraphs) + nextBtn;
                 window.scrollTo({ top: 0, behavior: 'auto' });
             } else if (state.scrollMode === 'horizontal') {
@@ -807,7 +928,7 @@
                 state.curChapterPages.forEach((pg, idx) => {
                     const slide = document.createElement('div');
                     slide.className = 'swipe-slide'; slide.dataset.slideIdx = idx;
-                    const h = idx === 0 ? `<h2 class="text-base sm:text-lg font-bold text-amber-700 dark:text-amber-400 mb-3 pb-1.5 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(chTitle)}</h2>` : '';
+                    const h = idx === 0 ? `<h2 class="text-base sm:text-lg font-bold text-amber-700 dark:text-amber-400 mb-4 pb-1.5 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(chTitle)}</h2>` : '';
                     const tail = (idx === state.curChapterPages.length - 1 && state.currentChapter < totalCh - 1)
                         ? `<div class="mt-5 pt-3 border-t border-dashed flex justify-end" style="border-color:var(--border-color);"><button onclick="nextChapter()" class="px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs">Sang chương sau →</button></div>` : '';
                     slide.innerHTML = h + renderCleanParagraphsHtml(pg.paragraphs, pg.chapterParaIndices) + tail;
@@ -817,7 +938,6 @@
                 attachHorizontalListener(track);
                 requestAnimationFrame(() => alignSwipeTrack(false));
             } else {
-                // COMBINED MODE: Chỉ dựng tối đa 3 slide (Chương trước - Chương hiện tại - Chương sau) -> 0 lag kể cả 6,000 chương!
                 viewport.className = 'w-full max-w-3xl mx-auto reader-fullscreen-swipe';
                 const track = document.createElement('div');
                 track.id = 'swipeTrack'; track.className = 'swipe-track';
@@ -827,12 +947,14 @@
                 if (state.currentChapter < totalCh - 1) indicesToBuild.push(state.currentChapter + 1);
 
                 for (const cIdx of indicesToBuild) {
-                    const paras = cIdx === state.currentChapter ? state.curChapterParagraphs : await getChapterParagraphs(state.book, cIdx);
+                    const paras = cIdx === state.currentChapter
+                        ? state.curChapterParagraphs
+                        : formatParagraphsForReading(await getChapterParagraphs(state.book, cIdx));
                     const t = state.book.chapterMeta[cIdx]?.title || `Chương ${cIdx + 1}`;
                     const slide = document.createElement('div');
                     slide.className = 'swipe-slide swipe-slide-combined';
                     slide.dataset.chIdx = cIdx;
-                    slide.innerHTML = `<h2 class="text-lg sm:text-xl font-bold text-amber-700 dark:text-amber-400 mb-4 pb-2 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(t)}</h2>` + renderCleanParagraphsHtml(paras);
+                    slide.innerHTML = `<h2 class="text-lg sm:text-xl font-bold text-amber-700 dark:text-amber-400 mb-5 pb-2 border-b border-dashed" style="border-color:var(--border-color);">${escapeAttr(t)}</h2>` + renderCleanParagraphsHtml(paras);
                     track.appendChild(slide);
                 }
                 container.appendChild(track);
@@ -968,14 +1090,13 @@
                     }
                 }
             } else {
-                // Hiển thị cửa sổ 160 chương quanh chương đang đọc (mượt ngay cả với truyện 6,000 chương)
                 const start = Math.max(0, state.currentChapter - 60);
                 const end = Math.min(meta.length, start + 160);
                 for (let i = start; i < end; i++) list.push({ title: meta[i].title, idx: i });
             }
             if (!list.length) { box.innerHTML = `<p class="text-center text-xs text-muted py-10">Không tìm thấy chương phù hợp.</p>`; return; }
             const note = (!query && meta.length > 160)
-                ? `<p class="text-[11px] text-muted text-center pb-1">Đang hiện quanh Chương ${state.currentChapter + 1} / ${meta.length}. Dùng ô tìm kiếm hoặc nhập số chương ở trên để nhảy nhanh.</p>` : '';
+                ? `<p class="text-[11px] text-muted text-center pb-1">Đang hiện quanh Chương ${state.currentChapter + 1} / ${meta.length}. Dùng ô tìm kiếm hoặc nhập số chương để nhảy nhanh.</p>` : '';
             box.innerHTML = note + list.map(({ title, idx }) => {
                 const act = idx === state.currentChapter;
                 return `<button type="button" onclick="jumpToChapter(${idx})" data-toc-active="${act?1:0}" class="w-full text-left p-3 rounded-2xl border flex items-center gap-3 ${act?'bg-amber-500/15 border-amber-500':'subtle-bg'}" style="${act?'':'border-color:var(--border-color);'}">
@@ -1420,7 +1541,6 @@
         }
         function cancelFileLoading() { loadAbortFlag = true; }
 
-        // Bộ gom chương và tự động xả thẳng từng cụm 10 chương vào IndexedDB -> RAM luôn siêu thấp!
         function createStreamingBookWriter(bookId) {
             const chapterMeta = [];
             let pendingChapters = [], chunkCount = 0;
@@ -1450,7 +1570,6 @@
                     curTitle = line;
                 } else {
                     curParas.push(line);
-                    // Giới hạn mỗi phần tối đa 120 đoạn để không chương nào quá dài gây lag khi mở
                     if (curParas.length >= 120) {
                         await pushChapter(curTitle, curParas);
                         curParas = [];
@@ -1550,7 +1669,7 @@
             }
         }
 
-        // ==================== STREAMING HTML CLEANER (NO DOMPARSER RAM EXPLOSION!) ====================
+        // ==================== STREAMING HTML CLEANER ====================
         const ENTITY_MAP = { nbsp:' ', amp:'&', lt:'<', gt:'>', quot:'"', apos:"'", mdash:'—', ndash:'–', hellip:'…', lsquo:'‘', rsquo:'’', ldquo:'“', rdquo:'”' };
         function decodeEntities(str) {
             return str.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (m, code) => {
@@ -1565,12 +1684,13 @@
             return decodeEntities(
                 html
                     .replace(/<(?:script|style|head)[^>]*>[\s\S]*?<\/(?:script|style|head)>/gi, '\n')
-                    .replace(/<\/?(?:p|div|br|h[1-6]|li|tr|blockquote|section|article|mbp:pagebreak)[^>]*>/gi, '\n')
+                    .replace(/<\/?(?:p|div|br|hr|h[1-6]|li|tr|td|th|dd|dt|pre|center|blockquote|section|article|header|footer|figure|figcaption|mbp:pagebreak)[^>]*>/gi, '\n')
                     .replace(/<[^>]+>/g, '')
-            ).split(/\r?\n+/);
+                    .replace(/(?:&nbsp;|\u00A0){3,}|\u3000+/gi, '\n')
+            ).replace(/[\u2028\u2029\u0085]/g, '\n').split(/\r?\n+/);
         }
 
-        // 1. STREAMING MOBI / PRC PARSER (ĐỌC TỪNG LÁT FILE.SLICE - MỞ MƯỢT TRUYỆN 40-150MB!)
+        // 1. STREAMING MOBI / PRC
         async function streamMobiToWriter(file, writer) {
             const headBuf = await file.slice(0, 78).arrayBuffer();
             if (headBuf.byteLength < 78) throw new Error('Tệp MOBI/PRC bị lỗi.');
@@ -1612,7 +1732,6 @@
                 return rec.subarray(0, end);
             };
 
-            // Bộ đệm tái sử dụng không tạo rác bộ nhớ
             let scratch = new Uint8Array(16384);
             const decompressRecord = src => {
                 let i = 0, o = 0;
@@ -1639,8 +1758,7 @@
             };
 
             const decoder = new TextDecoder(encoding, { fatal: false });
-            const maxRec = Math.min(textRecCount, numRecords - 1);
-            const BATCH = 24;
+            const maxRec = Math.min(textRecCount, numRecords - 1), BATCH = 24;
             let carry = '';
 
             for (let startRec = 1; startRec <= maxRec; startRec += BATCH) {
@@ -1664,29 +1782,21 @@
                     batchText += decoder.decode(raw, { stream: true });
                 }
 
-                // Giữ lại phần đuôi chưa khép thẻ/dòng sang đợt sau để không bị đứt chữ
                 const cutIdx = Math.max(batchText.lastIndexOf('>'), batchText.lastIndexOf('\n'));
                 if (cutIdx > 0 && endRec < maxRec) {
                     carry = batchText.slice(cutIdx + 1);
                     batchText = batchText.slice(0, cutIdx + 1);
-                } else {
-                    carry = '';
-                }
+                } else carry = '';
 
-                const lines = htmlFragmentToLines(batchText);
-                for (const ln of lines) await writer.addParagraph(ln);
-
+                for (const ln of htmlFragmentToLines(batchText)) await writer.addParagraph(ln);
                 setLoadingProgress(5 + (endRec / maxRec) * 90, `Đang giải nén MOBI (${Math.round((endRec / maxRec) * 100)}%) • ${writer.getChapterCount()} chương...`);
                 await new Promise(r => setTimeout(r, 0));
             }
-
             const tail = carry + decoder.decode();
-            if (tail.trim()) {
-                for (const ln of htmlFragmentToLines(tail)) await writer.addParagraph(ln);
-            }
+            if (tail.trim()) { for (const ln of htmlFragmentToLines(tail)) await writer.addParagraph(ln); }
         }
 
-        // 2. STREAMING TXT PARSER (FILE.SLICE TỪNG 512KB)
+        // 2. STREAMING TXT
         async function streamTxtToWriter(file, writer) {
             const CHUNK_BYTES = 512 * 1024, decoder = new TextDecoder('utf-8', { fatal: false });
             let offset = 0, carry = '';
@@ -1704,7 +1814,7 @@
             if (carry.trim()) await writer.addParagraph(carry);
         }
 
-        // 3. STREAMING PDF PARSER
+        // 3. STREAMING PDF
         async function streamPdfToWriter(file, writer) {
             const objUrl = URL.createObjectURL(file);
             let pdf = null;
@@ -1740,7 +1850,7 @@
             }
         }
 
-        // 4. STREAMING EPUB PARSER (NO DOMPARSER ON CHAPTERS)
+        // 4. STREAMING EPUB
         async function streamEpubToWriter(file, writer) {
             const zip = await JSZip.loadAsync(file);
             const cXml = await zip.file('META-INF/container.xml')?.async('string');
@@ -1773,16 +1883,15 @@
             }
         }
 
-        // 5. DOCX PARSER
+        // 5. DOCX
         async function streamDocxToWriter(file, writer) {
             const buf = await file.arrayBuffer();
             setLoadingProgress(40, 'Đang trích xuất DOCX...');
             const res = await mammoth.extractRawText({ arrayBuffer: buf });
-            const lines = res.value.split(/\r?\n+/);
-            for (const ln of lines) await writer.addParagraph(ln);
+            for (const ln of res.value.split(/\r?\n+/)) await writer.addParagraph(ln);
         }
 
-        // ==================== SETTINGS & PREFS ====================
+        // ==================== SETTINGS & TYPOGRAPHY ====================
         function toggleSettingsPanel(f) {
             const ov = document.getElementById('settingsOverlay');
             ov.classList.toggle('hidden', typeof f === 'boolean' ? !f : !ov.classList.contains('hidden'));
@@ -1802,17 +1911,27 @@
         }
         function changeFontSize(d) { state.fontSize = Math.min(32, Math.max(14, state.fontSize + d)); localStorage.setItem('mr_fontSize', state.fontSize); applyTypography(); }
         function setLineHeight(lh) { state.lineHeight = lh; localStorage.setItem('mr_lineHeight', lh); applyTypography(); }
+        function setParaGap(gap) { state.paraGap = gap; localStorage.setItem('mr_paraGap', gap); applyTypography(); }
         function setFontFamily(f) { state.fontFamily = f; localStorage.setItem('mr_fontFamily', f); applyTypography(); }
         function applyTypography() {
             const c = document.getElementById('storyContent');
-            c.style.fontSize = `${state.fontSize}px`; c.style.lineHeight = state.lineHeight;
+            c.style.fontSize = `${state.fontSize}px`;
+            c.style.lineHeight = state.lineHeight;
+            document.documentElement.style.setProperty('--para-gap', `${state.paraGap}em`);
             document.getElementById('fontSizeLabel').textContent = `${state.fontSize}px`;
             c.classList.toggle('font-serif-book', state.fontFamily === 'serif');
             c.classList.toggle('font-sans-kid', state.fontFamily === 'sans');
-            document.getElementById('fontSerifBtn').className = `py-1.5 rounded-lg text-xs font-semibold font-serif-book ${state.fontFamily==='serif'?'bg-amber-500 text-white':'text-muted'}`;
-            document.getElementById('fontSansBtn').className = `py-1.5 rounded-lg text-xs font-semibold font-sans-kid ${state.fontFamily==='sans'?'bg-amber-500 text-white':'text-muted'}`;
-            document.getElementById('lhCompactBtn').className = `flex-1 h-8 rounded-lg text-xs font-semibold ${state.lineHeight<=1.7?'bg-amber-500 text-white':'text-muted'}`;
-            document.getElementById('lhRelaxedBtn').className = `flex-1 h-8 rounded-lg text-xs font-semibold ${state.lineHeight>1.7?'bg-amber-500 text-white':'text-muted'}`;
+            document.getElementById('fontSerifBtn').className = `h-8 rounded-lg text-xs font-semibold font-serif-book ${state.fontFamily==='serif'?'bg-amber-500 text-white':'text-muted'}`;
+            document.getElementById('fontSansBtn').className = `h-8 rounded-lg text-xs font-semibold font-sans-kid ${state.fontFamily==='sans'?'bg-amber-500 text-white':'text-muted'}`;
+
+            document.querySelectorAll('.paragap-btn').forEach(b => {
+                const a = Math.abs(parseFloat(b.dataset.paragapBtn) - state.paraGap) < 0.05;
+                b.classList.toggle('bg-amber-500', a); b.classList.toggle('text-white', a); b.classList.toggle('text-muted', !a);
+            });
+            document.querySelectorAll('.lh-btn').forEach(b => {
+                const a = Math.abs(parseFloat(b.dataset.lhBtn) - state.lineHeight) < 0.05;
+                b.classList.toggle('bg-amber-500', a); b.classList.toggle('text-white', a); b.classList.toggle('text-muted', !a);
+            });
         }
 
         let toastTimer = null;
