@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 
-    <!-- Khai báo ứng dụng độc lập cho iPhone / iPad (không tự chuyển sang Cốc Cốc) -->
+    <!-- Khai báo ứng dụng độc lập cho iPhone / iPad -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="MagicReader">
@@ -41,6 +41,7 @@
             --accent-hover: #B45309;
             --word-hover-bg: rgba(217, 119, 6, 0.16);
             --word-active-bg: rgba(217, 119, 6, 0.32);
+            --reading-bg: rgba(217, 119, 6, 0.11);
         }
 
         [data-theme="light"] {
@@ -54,6 +55,7 @@
             --accent-hover: #1D4ED8;
             --word-hover-bg: rgba(37, 99, 235, 0.14);
             --word-active-bg: rgba(37, 99, 235, 0.28);
+            --reading-bg: rgba(37, 99, 235, 0.09);
         }
 
         [data-theme="dark"] {
@@ -67,6 +69,7 @@
             --accent-hover: #D97706;
             --word-hover-bg: rgba(245, 158, 11, 0.22);
             --word-active-bg: rgba(245, 158, 11, 0.4);
+            --reading-bg: rgba(245, 158, 11, 0.15);
         }
 
         body {
@@ -123,6 +126,30 @@
         .word-token.active-word {
             background-color: var(--word-active-bg);
             box-shadow: 0 0 0 2px var(--word-active-bg);
+        }
+
+        /* Paragraph Block & Active Read-Aloud Highlight */
+        .para-block {
+            border-radius: 14px;
+            padding: 8px 10px;
+            margin: 0 -10px;
+            border-left: 3px solid transparent;
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .para-block.reading-active {
+            background-color: var(--reading-bg);
+            border-left-color: var(--accent-color);
+        }
+
+        .para-speak-btn {
+            opacity: 0.45;
+            transition: opacity 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        .para-block:hover .para-speak-btn,
+        .para-block.reading-active .para-speak-btn {
+            opacity: 1;
         }
 
         /* Custom Selection Highlight */
@@ -190,7 +217,7 @@
                 <!-- Library / Upload Button -->
                 <button onclick="openLibraryModal()" class="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition-all active:scale-95" title="Chọn sách hoặc tải tệp lên">
                     <span>📚</span>
-                    <span class="hidden sm:inline">Thư viện & Tải sách</span>
+                    <span class="hidden sm:inline">Thư viện &amp; Tải sách</span>
                     <span class="sm:hidden">Sách</span>
                 </button>
 
@@ -215,7 +242,7 @@
     </header>
 
     <!-- ==================== SETTINGS DROPDOWN PANEL ==================== -->
-    <div id="settingsPanel" class="hidden fixed top-20 right-3 sm:right-6 z-40 w-[calc(100vw-24px)] max-w-sm surface-card border rounded-2xl shadow-xl p-4 animate-pop">
+    <div id="settingsPanel" class="hidden fixed top-20 right-3 sm:right-6 z-40 w-[calc(100vw-24px)] max-w-sm surface-card border rounded-2xl shadow-xl p-4 animate-pop max-h-[80vh] overflow-y-auto">
         <div class="flex items-center justify-between mb-3 pb-2 border-b" style="border-color: var(--border-color);">
             <h3 class="font-bold text-sm flex items-center gap-1.5">⚙️ Cài đặt đọc sách</h3>
             <button onclick="toggleSettingsPanel(false)" class="text-muted hover:text-amber-500 p-1 rounded-lg">✕</button>
@@ -229,6 +256,19 @@
                     <button onclick="setLangMode('both')" data-lang-btn="both" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Anh + Việt</button>
                     <button onclick="setLangMode('en')" data-lang-btn="en" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Chỉ Anh</button>
                     <button onclick="setLangMode('vi')" data-lang-btn="vi" class="lang-btn py-1.5 rounded-lg text-xs font-semibold transition-all">Chỉ Việt</button>
+                </div>
+            </div>
+
+            <!-- Read Mode (Page vs Chapter) -->
+            <div>
+                <label class="block text-xs font-semibold text-muted mb-1.5">Kiểu hiển thị &amp; đọc sách</label>
+                <div class="grid grid-cols-2 gap-1.5 subtle-bg p-1 rounded-xl">
+                    <button onclick="setReadMode('page')" data-readmode-btn="page" class="readmode-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition-all">
+                        📄 Theo từng trang
+                    </button>
+                    <button onclick="setReadMode('chapter')" data-readmode-btn="chapter" class="readmode-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition-all">
+                        📑 Theo từng chương
+                    </button>
                 </div>
             </div>
 
@@ -296,11 +336,11 @@
     <main class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-5 sm:py-8 pb-28">
 
         <!-- Quick Tip Banner for Kids -->
-        <div id="tipBanner" class="mb-5 px-4 py-3 rounded-2xl subtle-bg border flex items-center justify-between gap-3 text-xs sm:text-sm" style="border-color: var(--border-color);">
+        <div id="tipBanner" class="mb-4 px-4 py-3 rounded-2xl subtle-bg border flex items-center justify-between gap-3 text-xs sm:text-sm" style="border-color: var(--border-color);">
             <div class="flex items-center gap-2.5">
                 <span class="text-lg shrink-0">💡</span>
                 <p id="tipBannerText">
-                    <strong>Mẹo nhỏ:</strong> Chạm vào bất kỳ từ tiếng Anh nào để xem nghĩa &amp; nghe đọc. Hoặc <strong>bôi đen cả cụm từ / câu</strong> để dịch cả câu nhé!
+                    <strong>Mẹo nhỏ:</strong> Chạm vào từ tiếng Anh để tra nghĩa, bôi đen để dịch cả câu, hoặc bấm <strong>🔊 Nghe đọc</strong> để máy đọc to cho bé dò theo!
                 </p>
             </div>
             <button onclick="document.getElementById('tipBanner').classList.add('hidden')" class="text-muted hover:text-amber-500 shrink-0 p-1">✕</button>
@@ -310,8 +350,8 @@
         <article class="surface-card border rounded-3xl shadow-sm p-5 sm:p-10 md:p-12 min-h-[60vh] relative">
 
             <!-- Book Header -->
-            <div class="mb-6 pb-5 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-2" style="border-color: var(--border-color);">
-                <div>
+            <div class="mb-5 pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3" style="border-color: var(--border-color);">
+                <div class="min-w-0">
                     <span id="bookSourceBadge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 mb-2">
                         Truyện mẫu
                     </span>
@@ -323,7 +363,65 @@
                     </p>
                 </div>
                 <div class="text-xs font-semibold text-muted shrink-0">
-                    Trang <span id="topPageIndicator" class="text-amber-600 dark:text-amber-400 font-bold">1 / 1</span>
+                    <span id="topUnitLabel">Trang</span>
+                    <span id="topPageIndicator" class="text-amber-600 dark:text-amber-400 font-bold">1 / 1</span>
+                </div>
+            </div>
+
+            <!-- ==================== READ MODE & AUDIO PLAYER BAR ==================== -->
+            <div class="mb-6 p-3 sm:p-3.5 rounded-2xl subtle-bg border space-y-3" style="border-color: var(--border-color);">
+                <!-- Row 1: Mode Switcher (Page vs Chapter) + Play/Pause/Stop -->
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <!-- Page / Chapter Mode Toggle -->
+                    <div class="inline-flex items-center surface-card p-1 rounded-xl border" style="border-color: var(--border-color);">
+                        <button onclick="setReadMode('page')" data-readmode-btn="page" class="readmode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all">
+                            📄 Theo trang
+                        </button>
+                        <button onclick="setReadMode('chapter')" data-readmode-btn="chapter" class="readmode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition-all">
+                            📑 Theo chương
+                        </button>
+                    </div>
+
+                    <!-- Play / Pause / Stop Buttons -->
+                    <div class="flex items-center gap-1.5">
+                        <button id="audioPlayPauseBtn" onclick="toggleAudioPlayPause()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-sm transition-all active:scale-95">
+                            <span id="audioPlayIcon">🔊</span>
+                            <span id="audioPlayLabel">Đọc trang này</span>
+                        </button>
+                        <button id="audioStopBtn" onclick="stopAudio(true)" class="hidden px-3 py-2 rounded-xl surface-card border hover:bg-red-500/15 text-xs sm:text-sm font-bold text-red-600 dark:text-red-400 transition-all active:scale-95" style="border-color: var(--border-color);" title="Dừng đọc">
+                            ⏹ Dừng
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Row 2: Speed, Accent & Auto-Next -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-xs" style="border-color: var(--border-color);">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Speed -->
+                        <div class="flex items-center gap-1">
+                            <span class="text-muted font-semibold">Tốc độ:</span>
+                            <div class="inline-flex surface-card p-0.5 rounded-lg border" style="border-color: var(--border-color);">
+                                <button onclick="setReadRate(0.7)" data-rate-btn="0.7" class="rate-btn px-2 py-1 rounded-md font-bold transition-all">0.7x</button>
+                                <button onclick="setReadRate(0.85)" data-rate-btn="0.85" class="rate-btn px-2 py-1 rounded-md font-bold transition-all">0.85x</button>
+                                <button onclick="setReadRate(1.0)" data-rate-btn="1.0" class="rate-btn px-2 py-1 rounded-md font-bold transition-all">1.0x</button>
+                            </div>
+                        </div>
+
+                        <!-- Accent -->
+                        <div class="flex items-center gap-1">
+                            <span class="text-muted font-semibold">Giọng:</span>
+                            <div class="inline-flex surface-card p-0.5 rounded-lg border" style="border-color: var(--border-color);">
+                                <button onclick="setReadAccent('en-US')" data-accent-btn="en-US" class="accent-btn px-2 py-1 rounded-md font-bold transition-all">🇺🇸 Mỹ</button>
+                                <button onclick="setReadAccent('en-GB')" data-accent-btn="en-GB" class="accent-btn px-2 py-1 rounded-md font-bold transition-all">🇬🇧 Anh</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auto-advance toggle -->
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-semibold text-muted">
+                        <input id="autoAdvanceCheckbox" type="checkbox" onchange="setAutoAdvance(this.checked)" class="w-4 h-4 accent-amber-500 rounded">
+                        <span id="autoAdvanceLabel">Tự sang trang tiếp</span>
+                    </label>
                 </div>
             </div>
 
@@ -331,30 +429,35 @@
             <div id="bookLoadingState" class="hidden py-20 flex flex-col items-center justify-center text-center">
                 <div class="w-12 h-12 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin mb-4"></div>
                 <p id="bookLoadingText" class="font-semibold text-base">Đang mở sách cho bé...</p>
-                <p class="text-xs text-muted mt-1">Sách dài có thể mất vài giây để xử lý mượt mà.</p>
+                <p class="text-xs text-muted mt-1">Sách dài có thể mất vài giây để tách chương &amp; chia trang mượt mà.</p>
+            </div>
+
+            <!-- Chapter Heading Banner (Shown cleanly in Chapter Mode or start of Chapter) -->
+            <div id="chapterHeadingBox" class="hidden mb-5 pb-2 border-b border-dashed" style="border-color: var(--border-color);">
+                <h3 id="chapterHeadingText" class="text-lg sm:text-xl font-bold text-amber-700 dark:text-amber-400 font-serif-book"></h3>
             </div>
 
             <!-- Story Paragraphs Container -->
-            <div id="storyContent" class="font-serif-book space-y-5 select-text" style="font-size: 20px; line-height: 1.95;">
+            <div id="storyContent" class="font-serif-book space-y-4 select-text" style="font-size: 20px; line-height: 1.95;">
                 <!-- Dynamically rendered paragraphs -->
             </div>
 
-            <!-- Bottom Page Navigation inside Book -->
-            <div class="mt-10 pt-6 border-t flex items-center justify-between gap-3" style="border-color: var(--border-color);">
-                <button onclick="prevPage()" id="prevPageBtn" class="flex items-center gap-2 px-4 py-2.5 rounded-xl subtle-bg hover:bg-amber-500/20 font-semibold text-sm transition-all disabled:opacity-40 disabled:pointer-events-none">
-                    <span>←</span> <span>Trang trước</span>
+            <!-- Bottom Page / Chapter Navigation inside Book -->
+            <div class="mt-10 pt-6 border-t flex flex-wrap items-center justify-between gap-3" style="border-color: var(--border-color);">
+                <button onclick="prevUnit()" id="prevUnitBtn" class="flex items-center gap-2 px-4 py-2.5 rounded-xl subtle-bg hover:bg-amber-500/20 font-semibold text-sm transition-all disabled:opacity-40 disabled:pointer-events-none">
+                    <span>←</span> <span id="prevUnitLabel">Trang trước</span>
                 </button>
 
-                <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold">
-                    <span class="hidden sm:inline text-muted">Trang</span>
-                    <select id="pageSelect" onchange="goToPage(parseInt(this.value))" class="subtle-bg border rounded-xl px-3 py-2 font-bold text-center focus:outline-none focus:ring-2 focus:ring-amber-500" style="border-color: var(--border-color);">
+                <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold max-w-full">
+                    <span id="bottomUnitPrefix" class="hidden sm:inline text-muted">Trang</span>
+                    <select id="unitSelect" onchange="goToUnit(parseInt(this.value))" class="subtle-bg border rounded-xl px-3 py-2 font-bold text-center max-w-[190px] sm:max-w-[260px] truncate focus:outline-none focus:ring-2 focus:ring-amber-500" style="border-color: var(--border-color);">
                         <option value="0">1</option>
                     </select>
-                    <span class="text-muted">/ <span id="totalPagesLabel">1</span></span>
+                    <span class="text-muted shrink-0">/ <span id="totalUnitsLabel">1</span></span>
                 </div>
 
-                <button onclick="nextPage()" id="nextPageBtn" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-40 disabled:pointer-events-none">
-                    <span>Trang sau</span> <span>→</span>
+                <button onclick="nextUnit()" id="nextUnitBtn" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-40 disabled:pointer-events-none">
+                    <span id="nextUnitLabel">Trang sau</span> <span>→</span>
                 </button>
             </div>
         </article>
@@ -368,7 +471,7 @@
         </button>
     </div>
 
-    <!-- ==================== WORD & PHRASE LOOKUP POPUP (BOTTOM SHEET / CARD) ==================== -->
+    <!-- ==================== WORD & PHRASE LOOKUP POPUP ==================== -->
     <div id="lookupBackdrop" onclick="closeLookupPopup()" class="hidden fixed inset-0 bg-black/25 backdrop-blur-[1px] z-40 transition-opacity"></div>
 
     <div id="lookupPopup" class="hidden fixed z-50 bottom-0 left-0 right-0 sm:bottom-6 sm:left-1/2 sm:-translate-x-1/2 sm:w-[92%] sm:max-w-xl surface-card border-t sm:border rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 sm:p-6 max-h-[82vh] overflow-y-auto animate-pop">
@@ -376,7 +479,7 @@
         <!-- Mobile Drag Handle -->
         <div class="w-12 h-1.5 rounded-full subtle-bg mx-auto mb-4 sm:hidden"></div>
 
-        <!-- Popup Header: Word + Phonetic + Close -->
+        <!-- Popup Header -->
         <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
@@ -453,7 +556,7 @@
                 <span id="popupNoteText"></span>
             </div>
 
-            <!-- Prominent "Translate Full Sentence" Button (for single word lookups) -->
+            <!-- Prominent "Translate Full Sentence" Button -->
             <div id="translateSentenceWrapper" class="pt-1">
                 <button onclick="translateContainingSentence()" class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-amber-500/50 hover:bg-amber-500/10 text-amber-700 dark:text-amber-400 font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
                     <span>📖</span>
@@ -464,7 +567,7 @@
     </div>
 
     <!-- ==================== LIBRARY & UPLOAD MODAL ==================== -->
-    <div id="libraryModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs">
+    <div id="libraryModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm">
         <div class="surface-card border rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 animate-pop">
             <div class="flex items-center justify-between pb-3 mb-4 border-b" style="border-color: var(--border-color);">
                 <h2 class="text-lg sm:text-xl font-extrabold flex items-center gap-2" style="font-family: 'Nunito', sans-serif;">
@@ -487,7 +590,7 @@
                     <input type="file" id="fileInput" class="hidden" accept=".txt,.pdf,.docx,.epub,.doc,.prc,.mobi" onchange="handleFileUpload(event)">
                 </label>
 
-                <!-- Friendly Notice for Unsupported Binary Formats (.PRC / .MOBI / .DOC) -->
+                <!-- Friendly Notice for Unsupported Binary Formats -->
                 <div id="unsupportedFileNotice" class="hidden mt-3 p-4 rounded-2xl bg-orange-500/10 border border-orange-500/30 text-xs sm:text-sm space-y-1.5">
                     <p class="font-bold text-orange-700 dark:text-orange-400 flex items-center gap-1.5">
                         <span>ℹ️</span> Không thể mở trực tiếp tệp <span id="unsupportedExtLabel">.PRC</span> trên trình duyệt
@@ -496,7 +599,7 @@
                         Các tệp định dạng cũ như <strong>.PRC, .MOBI, .DOC</strong> được mã hóa nhị phân nên trình duyệt web không thể tự giải mã trực tiếp.
                     </p>
                     <p class="text-muted leading-relaxed">
-                        <strong>Cách khắc phục siêu nhanh:</strong> Ba/mẹ hãy dùng phần mềm miễn phí <strong>Calibre</strong> hoặc trang web chuyển đổi trực tuyến (như <em>CloudConvert</em>) để đổi sang <strong>.EPUB, .PDF</strong> hoặc <strong>.DOCX</strong> rồi mở lại tại đây nhé!
+                        <strong>Cách khắc phục siêu nhanh:</strong> Ba/mẹ hãy dùng phần mềm miễn phí <strong>Calibre</strong> hoặc trang <em>CloudConvert</em> để đổi sang <strong>.EPUB, .PDF</strong> hoặc <strong>.DOCX</strong> rồi mở lại tại đây nhé!
                     </p>
                 </div>
             </div>
@@ -504,7 +607,7 @@
             <!-- Built-in Sample Stories -->
             <div>
                 <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-3">
-                    ✨ Truyện tiếng Anh mẫu (Đọc thử ngay)
+                    ✨ Truyện tiếng Anh mẫu (Có nhiều chương để đọc thử)
                 </h3>
                 <div class="space-y-3">
                     <!-- Story 1 -->
@@ -514,7 +617,7 @@
                         </div>
                         <div>
                             <h4 class="font-bold text-sm sm:text-base">The Whispering Lantern of Eldermoor</h4>
-                            <p class="text-xs text-muted mt-0.5">Phiêu lưu trường phép thuật • Từ vựng phong phú giống Harry Potter (3 trang)</p>
+                            <p class="text-xs text-muted mt-0.5">Phiêu lưu trường phép thuật • 2 Chương (4 trang)</p>
                         </div>
                     </button>
 
@@ -525,7 +628,7 @@
                         </div>
                         <div>
                             <h4 class="font-bold text-sm sm:text-base">Barnaby and the Clockwork Owl</h4>
-                            <p class="text-xs text-muted mt-0.5">Truyện ngụ ngôn phiêu lưu • Ngắn gọn, ấm áp, dễ đọc (2 trang)</p>
+                            <p class="text-xs text-muted mt-0.5">Truyện ngụ ngôn phiêu lưu • 2 Chương (2 trang)</p>
                         </div>
                     </button>
                 </div>
@@ -534,7 +637,7 @@
     </div>
 
     <!-- ==================== VOCABULARY NOTEBOOK DRAWER ==================== -->
-    <div id="vocabBackdrop" onclick="toggleVocabDrawer(false)" class="hidden fixed inset-0 bg-black/35 backdrop-blur-xs z-40"></div>
+    <div id="vocabBackdrop" onclick="toggleVocabDrawer(false)" class="hidden fixed inset-0 bg-black/35 backdrop-blur-sm z-40"></div>
     <aside id="vocabDrawer" class="fixed top-0 right-0 bottom-0 z-50 w-[90vw] max-w-md surface-card border-l shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
         <div class="p-4 sm:p-5 border-b flex items-center justify-between" style="border-color: var(--border-color);">
             <div>
@@ -558,48 +661,58 @@
 
     <!-- ==================== APPLICATION SCRIPT ==================== -->
     <script>
-        // Configure PDF.js worker
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
 
-        // ==================== BUILT-IN SAMPLE STORIES ====================
+        // ==================== BUILT-IN SAMPLE STORIES (MULTI-CHAPTER) ====================
         const SAMPLE_STORIES = [
             {
+                id: 'sample_eldermoor',
                 title: "The Whispering Lantern of Eldermoor",
-                subtitle: "Truyện phiêu lưu phép thuật • Chương 1",
                 source: "Truyện mẫu",
-                pages: [
-                    [
-                        "The autumn wind swept across the cobblestone courtyard of Eldermoor Academy, carrying the scent of roasted chestnuts and ancient parchment. Twelve-year-old Leo adjusted his crooked spectacles and stared up at the towering spires that disappeared into the swirling purple mist.",
-                        "Every first-year apprentice was required to choose a companion lantern before midnight. Unlike ordinary lamps, the lanterns of Eldermoor were forged from starlight glass and whispered riddles to their owners.",
-                        "\"Keep your wits about you, Leo,\" murmured Professor Willow, her silver cloak shimmering like moonlight on a quiet pond. \"A mischievous lantern will lead you straight into the Forbidden Greenhouse if you don't listen carefully.\""
-                    ],
-                    [
-                        "Inside the vaulted Hall of Embers, hundreds of luminescent lanterns floated beneath the enchanted ceiling. Some glowed with a fiery crimson light, crackling with impatience, while others drifted lazily in pale blue circles.",
-                        "Leo wandered past rows of bubbling brass cauldrons and stacked spellbooks until a faint, musical chime caught his attention. Tucked behind a velvet curtain was a small copper lantern with a tiny emerald flame.",
-                        "The moment Leo reached out, the flame danced excitedly and whispered in a voice like rustling leaves: \"At last! Someone who isn't afraid of getting their shoes muddy. Shall we find the secret staircase?\""
-                    ],
-                    [
-                        "Leo grinned, feeling a surge of courage warm his chest. He had spent his whole life wondering if he truly belonged in a world of wizards and alchemists, yet this little lantern had chosen him without hesitation.",
-                        "\"Lead the way,\" Leo whispered back, stepping quietly into the shadowy corridor. Overhead, the painted portraits of ancient headmasters peeked over their golden frames, chuckling softly as a brand-new adventure began."
-                    ]
+                chapters: [
+                    {
+                        title: "Chapter 1: The Courtyard of Spires",
+                        paragraphs: [
+                            "The autumn wind swept across the cobblestone courtyard of Eldermoor Academy, carrying the scent of roasted chestnuts and ancient parchment. Twelve-year-old Leo adjusted his crooked spectacles and stared up at the towering spires that disappeared into the swirling purple mist.",
+                            "Every first-year apprentice was required to choose a companion lantern before midnight. Unlike ordinary lamps, the lanterns of Eldermoor were forged from starlight glass and whispered riddles to their owners.",
+                            "\"Keep your wits about you, Leo,\" murmured Professor Willow, her silver cloak shimmering like moonlight on a quiet pond. \"A mischievous lantern will lead you straight into the Forbidden Greenhouse if you don't listen carefully.\"",
+                            "Inside the vaulted Hall of Embers, hundreds of luminescent lanterns floated beneath the enchanted ceiling. Some glowed with a fiery crimson light, crackling with impatience, while others drifted lazily in pale blue circles.",
+                            "Leo wandered past rows of bubbling brass cauldrons and stacked spellbooks until a faint, musical chime caught his attention. Tucked behind a velvet curtain was a small copper lantern with a tiny emerald flame."
+                        ]
+                    },
+                    {
+                        title: "Chapter 2: The Secret Staircase",
+                        paragraphs: [
+                            "The moment Leo reached out, the flame danced excitedly and whispered in a voice like rustling leaves: \"At last! Someone who isn't afraid of getting their shoes muddy. Shall we find the secret staircase?\"",
+                            "Leo grinned, feeling a surge of courage warm his chest. He had spent his whole life wondering if he truly belonged in a world of wizards and alchemists, yet this little lantern had chosen him without hesitation.",
+                            "\"Lead the way,\" Leo whispered back, stepping quietly into the shadowy corridor. Overhead, the painted portraits of ancient headmasters peeked over their golden frames, chuckling softly as a brand-new adventure began.",
+                            "Beneath the third tapestry, a spiral staircase of polished marble unfolded step by step. The emerald lantern floated ahead like a friendly firefly, illuminating shelves of glowing maps and singing compasses."
+                        ]
+                    }
                 ]
             },
             {
+                id: 'sample_barnaby',
                 title: "Barnaby and the Clockwork Owl",
-                subtitle: "Truyện ngụ ngôn phiêu lưu",
                 source: "Truyện mẫu",
-                pages: [
-                    [
-                        "In a cozy hillside workshop filled with ticking gears and polished brass, a young tinkerer named Barnaby dreamed of seeing what lay beyond the Misty Mountains. Everyone in the village said the peaks were too steep to climb.",
-                        "For three whole winters, Barnaby carefully crafted a tiny clockwork owl named Pip. Pip had shimmering copper feathers, sapphire eyes, and a golden compass tucked neatly inside his chest.",
-                        "One crisp spring morning, Barnaby wound the silver key on Pip's back. With a gentle whirring melody, the little owl blinked, stretched his mechanical wings, and hopped onto the windowsill."
-                    ],
-                    [
-                        "\"Are you ready to explore the horizon, old friend?\" Barnaby asked softly. Pip let out a cheerful hoot and soared into the golden sunlight, spiraling higher and higher above the patchwork fields.",
-                        "When Pip returned at sunset, he carried a single crimson petal from a valley no villager had ever seen. Barnaby realized then that even the smallest courageous step can open the door to a magnificent world."
-                    ]
+                chapters: [
+                    {
+                        title: "Chapter 1: The Hillside Workshop",
+                        paragraphs: [
+                            "In a cozy hillside workshop filled with ticking gears and polished brass, a young tinkerer named Barnaby dreamed of seeing what lay beyond the Misty Mountains. Everyone in the village said the peaks were too steep to climb.",
+                            "For three whole winters, Barnaby carefully crafted a tiny clockwork owl named Pip. Pip had shimmering copper feathers, sapphire eyes, and a golden compass tucked neatly inside his chest.",
+                            "One crisp spring morning, Barnaby wound the silver key on Pip's back. With a gentle whirring melody, the little owl blinked, stretched his mechanical wings, and hopped onto the windowsill."
+                        ]
+                    },
+                    {
+                        title: "Chapter 2: Beyond the Horizon",
+                        paragraphs: [
+                            "\"Are you ready to explore the horizon, old friend?\" Barnaby asked softly. Pip let out a cheerful hoot and soared into the golden sunlight, spiraling higher and higher above the patchwork fields.",
+                            "When Pip returned at sunset, he carried a single crimson petal from a valley no villager had ever seen. Barnaby realized then that even the smallest courageous step can open the door to a magnificent world."
+                        ]
+                    }
                 ]
             }
         ];
@@ -618,7 +731,12 @@
         // ==================== APP STATE ====================
         const state = {
             book: null,
+            readMode: localStorage.getItem('mr_readMode') || 'page', // 'page' | 'chapter'
             currentPage: 0,
+            currentChapter: 0,
+            readRate: parseFloat(localStorage.getItem('mr_readRate')) || 0.85,
+            readAccent: localStorage.getItem('mr_readAccent') || 'en-US',
+            autoAdvance: localStorage.getItem('mr_autoAdvance') !== 'false',
             langMode: localStorage.getItem('mr_langMode') || 'both',
             triggerMode: localStorage.getItem('mr_triggerMode') || 'tap',
             theme: localStorage.getItem('mr_theme') || 'sepia',
@@ -626,6 +744,7 @@
             lineHeight: parseFloat(localStorage.getItem('mr_lineHeight')) || 1.95,
             fontFamily: localStorage.getItem('mr_fontFamily') || 'serif',
             vocab: JSON.parse(localStorage.getItem('mr_vocab_v1') || '[]'),
+            progressMap: JSON.parse(localStorage.getItem('mr_progress_v1') || '{}'),
             cache: new Map(),
             currentLookup: null,
             selectedPhraseText: '',
@@ -633,7 +752,15 @@
             activeWordEl: null
         };
 
-        // Long-press tracking variables
+        // Audio read-aloud state (iOS Safari resilient chunk queue)
+        const audioState = {
+            isPlaying: false,
+            isPaused: false,
+            queue: [],
+            index: 0,
+            sessionId: 0
+        };
+
         let pressTimer = null;
         let isLongPressTriggered = false;
         let pressStartX = 0;
@@ -645,65 +772,257 @@
             applyLangModeUI();
             applyTriggerModeUI();
             applyTypography();
+            applyAudioControlsUI();
+            applyReadModeUI();
             renderVocabList();
             loadSampleStory(0, false);
             setupSelectionListener();
+
+            // Preload speech synthesis voices on iOS/macOS
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+                window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+            }
         };
 
-        // ==================== STORY RENDERING & PAGINATION ====================
-        function loadSampleStory(index, showNotify = true) {
-            const story = SAMPLE_STORIES[index];
-            state.book = {
-                title: story.title,
-                subtitle: story.subtitle,
-                source: story.source,
-                pages: story.pages
+        // ==================== BOOK STRUCTURING (CHAPTERS & PAGES) ====================
+        function buildBookData(id, title, source, chapters) {
+            const cleanChapters = chapters
+                .map((ch, idx) => ({
+                    title: (ch.title || `Chương ${idx + 1}`).trim(),
+                    paragraphs: (ch.paragraphs || []).map(p => p.replace(/\s+/g, ' ').trim()).filter(Boolean)
+                }))
+                .filter(ch => ch.paragraphs.length > 0);
+
+            if (cleanChapters.length === 0) {
+                throw new Error('Không tìm thấy nội dung chữ trong tệp này.');
+            }
+
+            const pages = [];
+            cleanChapters.forEach((ch, chIdx) => {
+                const chPages = paginateParagraphs(ch.paragraphs, 210);
+                chPages.forEach(pageParas => {
+                    pages.push({
+                        chapterIndex: chIdx,
+                        chapterTitle: ch.title,
+                        paragraphs: pageParas
+                    });
+                });
+            });
+
+            return {
+                id,
+                title,
+                source,
+                chapters: cleanChapters,
+                pages
             };
-            state.currentPage = 0;
-            renderCurrentPage();
+        }
+
+        function detectChaptersFromParagraphs(paragraphs) {
+            const chapterRegex = /^(chapter|ch\.|part|book|prologue|epilogue|chương|phần|hồi)\b/i;
+            const romanHeadingRegex = /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)[\.\:\-\s]+.{1,70}$/;
+            const chapters = [];
+            let currentTitle = 'Chương 1';
+            let currentParas = [];
+            let foundExplicit = 0;
+
+            for (const p of paragraphs) {
+                const trimmed = p.trim();
+                const isHeading = trimmed.length <= 110 && (chapterRegex.test(trimmed) || romanHeadingRegex.test(trimmed));
+                if (isHeading) {
+                    foundExplicit++;
+                    if (currentParas.length > 0) {
+                        chapters.push({ title: currentTitle, paragraphs: currentParas });
+                        currentParas = [];
+                    }
+                    currentTitle = trimmed;
+                } else {
+                    currentParas.push(trimmed);
+                }
+            }
+            if (currentParas.length > 0) {
+                chapters.push({ title: currentTitle, paragraphs: currentParas });
+            }
+
+            // Nếu sách có tiêu đề chương rõ ràng (>= 2 chương hoặc có ít nhất 1 heading)
+            if (foundExplicit >= 1 && chapters.length >= 1) {
+                return chapters;
+            }
+
+            // Dự phòng nếu sách không có tiêu đề chương: gom mỗi ~12 đoạn (~4-5 trang) thành 1 Phần
+            const grouped = [];
+            const chunkSize = 12;
+            for (let i = 0; i < paragraphs.length; i += chunkSize) {
+                grouped.push({
+                    title: `Phần ${Math.floor(i / chunkSize) + 1}`,
+                    paragraphs: paragraphs.slice(i, i + chunkSize)
+                });
+            }
+            return grouped;
+        }
+
+        function loadSampleStory(index, showNotify = true) {
+            stopAudio(false);
+            const story = SAMPLE_STORIES[index];
+            state.book = buildBookData(story.id, story.title, story.source, story.chapters);
+            restoreBookProgress();
+            renderCurrentView();
             closeLibraryModal();
             if (showNotify) showToast(`Đã mở truyện: ${story.title}`);
         }
 
-        function renderCurrentPage() {
+        function saveBookProgress() {
             if (!state.book) return;
-            const totalPages = state.book.pages.length;
-            const paragraphs = state.book.pages[state.currentPage] || [];
+            state.progressMap[state.book.id] = {
+                page: state.currentPage,
+                chapter: state.currentChapter
+            };
+            localStorage.setItem('mr_progress_v1', JSON.stringify(state.progressMap));
+        }
 
-            document.getElementById('bookTitle').textContent = state.book.title;
-            document.getElementById('bookSubtitle').textContent = state.book.subtitle;
-            document.getElementById('bookSourceBadge').textContent = state.book.source;
+        function restoreBookProgress() {
+            const saved = state.progressMap[state.book.id];
+            if (saved) {
+                state.currentPage = Math.min(saved.page || 0, state.book.pages.length - 1);
+                state.currentChapter = Math.min(saved.chapter || 0, state.book.chapters.length - 1);
+            } else {
+                state.currentPage = 0;
+                state.currentChapter = 0;
+            }
+        }
 
-            document.getElementById('topPageIndicator').textContent = `${state.currentPage + 1} / ${totalPages}`;
-            document.getElementById('totalPagesLabel').textContent = totalPages;
-            document.getElementById('prevPageBtn').disabled = state.currentPage === 0;
-            document.getElementById('nextPageBtn').disabled = state.currentPage >= totalPages - 1;
+        // ==================== READ MODE (PAGE vs CHAPTER) ====================
+        function setReadMode(mode) {
+            if (state.readMode === mode) return;
+            stopAudio(false);
+            state.readMode = mode;
+            localStorage.setItem('mr_readMode', mode);
 
-            const progress = ((state.currentPage + 1) / totalPages) * 100;
-            document.getElementById('readingProgressBar').style.width = `${progress}%`;
-
-            const pageSelect = document.getElementById('pageSelect');
-            pageSelect.innerHTML = '';
-            for (let i = 0; i < totalPages; i++) {
-                const opt = document.createElement('option');
-                opt.value = i;
-                opt.textContent = i + 1;
-                if (i === state.currentPage) opt.selected = true;
-                pageSelect.appendChild(opt);
+            if (state.book) {
+                if (mode === 'chapter') {
+                    // Đồng bộ sang đúng chương chứa trang hiện tại
+                    const pageObj = state.book.pages[state.currentPage];
+                    state.currentChapter = pageObj ? pageObj.chapterIndex : 0;
+                } else {
+                    // Đồng bộ về trang đầu tiên của chương hiện tại
+                    const firstPageIdx = state.book.pages.findIndex(p => p.chapterIndex === state.currentChapter);
+                    state.currentPage = firstPageIdx >= 0 ? firstPageIdx : 0;
+                }
+                saveBookProgress();
             }
 
+            applyReadModeUI();
+            renderCurrentView();
+            showToast(mode === 'chapter' ? 'Đã chuyển sang: Đọc theo từng chương' : 'Đã chuyển sang: Đọc theo từng trang');
+        }
+
+        function applyReadModeUI() {
+            document.querySelectorAll('.readmode-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-readmode-btn') === state.readMode;
+                btn.classList.toggle('bg-amber-500', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('shadow-sm', isActive);
+                btn.classList.toggle('text-muted', !isActive);
+            });
+            updateAudioButtonsUI();
+        }
+
+        function getCurrentParagraphs() {
+            if (!state.book) return [];
+            if (state.readMode === 'chapter') {
+                return state.book.chapters[state.currentChapter]?.paragraphs || [];
+            }
+            return state.book.pages[state.currentPage]?.paragraphs || [];
+        }
+
+        // ==================== RENDERING CURRENT PAGE OR CHAPTER ====================
+        function renderCurrentView() {
+            if (!state.book) return;
+
+            const isChapter = state.readMode === 'chapter';
+            const totalUnits = isChapter ? state.book.chapters.length : state.book.pages.length;
+            const currentIdx = isChapter ? state.currentChapter : state.currentPage;
+            const paragraphs = getCurrentParagraphs();
+
+            const activeChapterTitle = isChapter
+                ? state.book.chapters[state.currentChapter]?.title
+                : state.book.pages[state.currentPage]?.chapterTitle;
+
+            document.getElementById('bookTitle').textContent = state.book.title;
+            document.getElementById('bookSourceBadge').textContent = state.book.source;
+            document.getElementById('bookSubtitle').textContent = isChapter
+                ? `${state.book.chapters.length} chương • ${state.book.pages.length} trang`
+                : `${activeChapterTitle} • ${state.book.chapters.length} chương`;
+
+            // Chapter title banner inside the card
+            const chBox = document.getElementById('chapterHeadingBox');
+            const chText = document.getElementById('chapterHeadingText');
+            if (activeChapterTitle) {
+                chText.textContent = activeChapterTitle;
+                chBox.classList.remove('hidden');
+            } else {
+                chBox.classList.add('hidden');
+            }
+
+            // Indicators & labels
+            document.getElementById('topUnitLabel').textContent = isChapter ? 'Chương' : 'Trang';
+            document.getElementById('topPageIndicator').textContent = `${currentIdx + 1} / ${totalUnits}`;
+            document.getElementById('bottomUnitPrefix').textContent = isChapter ? 'Chương' : 'Trang';
+            document.getElementById('totalUnitsLabel').textContent = totalUnits;
+            document.getElementById('prevUnitLabel').textContent = isChapter ? 'Chương trước' : 'Trang trước';
+            document.getElementById('nextUnitLabel').textContent = isChapter ? 'Chương sau' : 'Trang sau';
+
+            document.getElementById('prevUnitBtn').disabled = currentIdx === 0;
+            document.getElementById('nextUnitBtn').disabled = currentIdx >= totalUnits - 1;
+
+            // Progress bar
+            const progress = ((currentIdx + 1) / Math.max(1, totalUnits)) * 100;
+            document.getElementById('readingProgressBar').style.width = `${progress}%`;
+
+            // Dropdown selector
+            const unitSelect = document.getElementById('unitSelect');
+            unitSelect.innerHTML = '';
+            for (let i = 0; i < totalUnits; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                if (isChapter) {
+                    opt.textContent = state.book.chapters[i].title;
+                } else {
+                    opt.textContent = `${i + 1}`;
+                }
+                if (i === currentIdx) opt.selected = true;
+                unitSelect.appendChild(opt);
+            }
+
+            // Render paragraphs with individual speaker buttons
             const container = document.getElementById('storyContent');
             container.innerHTML = '';
 
-            paragraphs.forEach(paraText => {
+            paragraphs.forEach((paraText, idx) => {
                 if (!paraText.trim()) return;
+                const wrapper = document.createElement('div');
+                wrapper.className = 'para-block flex items-start gap-2';
+                wrapper.setAttribute('data-para-idx', idx);
+
+                const speakBtn = document.createElement('button');
+                speakBtn.type = 'button';
+                speakBtn.className = 'para-speak-btn select-none shrink-0 mt-1.5 w-7 h-7 rounded-lg subtle-bg hover:bg-amber-500 hover:text-white flex items-center justify-center text-xs';
+                speakBtn.title = 'Nghe đọc từ đoạn này';
+                speakBtn.textContent = '🔊';
+                speakBtn.onclick = () => playFromParagraph(idx);
+
                 const p = document.createElement('p');
-                p.className = 'leading-relaxed';
+                p.className = 'flex-1 leading-relaxed m-0';
                 p.innerHTML = tokenizeParagraph(paraText);
-                container.appendChild(p);
+
+                wrapper.appendChild(speakBtn);
+                wrapper.appendChild(p);
+                container.appendChild(wrapper);
             });
 
             attachWordEventListeners();
+            updateAudioButtonsUI();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -727,25 +1046,307 @@
                 .replace(/>/g, '&gt;');
         }
 
-        function prevPage() {
-            if (state.currentPage > 0) {
-                state.currentPage--;
-                renderCurrentPage();
+        function prevUnit() {
+            stopAudio(false);
+            if (state.readMode === 'chapter') {
+                if (state.currentChapter > 0) {
+                    state.currentChapter--;
+                    syncPageFromChapter();
+                    saveBookProgress();
+                    renderCurrentView();
+                }
+            } else {
+                if (state.currentPage > 0) {
+                    state.currentPage--;
+                    syncChapterFromPage();
+                    saveBookProgress();
+                    renderCurrentView();
+                }
             }
         }
 
-        function nextPage() {
-            if (state.book && state.currentPage < state.book.pages.length - 1) {
-                state.currentPage++;
-                renderCurrentPage();
+        function nextUnit(keepAutoPlay = false) {
+            if (!keepAutoPlay) stopAudio(false);
+            if (state.readMode === 'chapter') {
+                if (state.book && state.currentChapter < state.book.chapters.length - 1) {
+                    state.currentChapter++;
+                    syncPageFromChapter();
+                    saveBookProgress();
+                    renderCurrentView();
+                    return true;
+                }
+            } else {
+                if (state.book && state.currentPage < state.book.pages.length - 1) {
+                    state.currentPage++;
+                    syncChapterFromPage();
+                    saveBookProgress();
+                    renderCurrentView();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function goToUnit(idx) {
+            stopAudio(false);
+            if (!state.book) return;
+            if (state.readMode === 'chapter') {
+                if (idx >= 0 && idx < state.book.chapters.length) {
+                    state.currentChapter = idx;
+                    syncPageFromChapter();
+                    saveBookProgress();
+                    renderCurrentView();
+                }
+            } else {
+                if (idx >= 0 && idx < state.book.pages.length) {
+                    state.currentPage = idx;
+                    syncChapterFromPage();
+                    saveBookProgress();
+                    renderCurrentView();
+                }
             }
         }
 
-        function goToPage(pageIdx) {
-            if (state.book && pageIdx >= 0 && pageIdx < state.book.pages.length) {
-                state.currentPage = pageIdx;
-                renderCurrentPage();
+        function syncChapterFromPage() {
+            const p = state.book?.pages[state.currentPage];
+            if (p) state.currentChapter = p.chapterIndex;
+        }
+
+        function syncPageFromChapter() {
+            const idx = state.book?.pages.findIndex(p => p.chapterIndex === state.currentChapter);
+            if (idx >= 0) state.currentPage = idx;
+        }
+
+        // ==================== FULL PAGE / CHAPTER READ-ALOUD ENGINE ====================
+        function getPreferredEnglishVoice() {
+            const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+            const target = state.readAccent.toLowerCase(); // 'en-us' or 'en-gb'
+            const normalize = (lang) => (lang || '').replace('_', '-').toLowerCase();
+
+            return (
+                voices.find(v => normalize(v.lang) === target && /samantha|daniel|alex|google|enhanced|premium/i.test(v.name)) ||
+                voices.find(v => normalize(v.lang) === target) ||
+                voices.find(v => normalize(v.lang).startsWith(target.slice(0, 5))) ||
+                voices.find(v => normalize(v.lang).startsWith('en'))
+            );
+        }
+
+        function buildAudioQueueForCurrentView() {
+            const paragraphs = getCurrentParagraphs();
+            const queue = [];
+
+            paragraphs.forEach((para, paraIdx) => {
+                // Tách từng câu ngắn để Safari iOS đọc ổn định, không bị ngắt giữa chừng
+                const rawSentences = para.match(/[^.!?]+[.!?]*["”']?/g) || [para];
+                rawSentences.forEach(s => {
+                    const clean = s.replace(/\s+/g, ' ').trim();
+                    if (clean.length > 0) {
+                        queue.push({ paraIdx, text: clean });
+                    }
+                });
+            });
+            return queue;
+        }
+
+        function toggleAudioPlayPause() {
+            if (!('speechSynthesis' in window)) {
+                showToast('Trình duyệt trên máy chưa hỗ trợ đọc giọng nói.');
+                return;
             }
+            if (audioState.isPlaying) {
+                pauseAudio();
+            } else if (audioState.isPaused && audioState.queue.length > 0) {
+                resumeAudio();
+            } else {
+                playFromParagraph(0);
+            }
+        }
+
+        function playFromParagraph(startParaIdx) {
+            if (!('speechSynthesis' in window)) {
+                showToast('Trình duyệt trên máy chưa hỗ trợ đọc giọng nói.');
+                return;
+            }
+            const queue = buildAudioQueueForCurrentView();
+            if (queue.length === 0) return;
+
+            let startIndex = queue.findIndex(item => item.paraIdx === startParaIdx);
+            if (startIndex < 0) startIndex = 0;
+
+            audioState.sessionId++;
+            window.speechSynthesis.cancel();
+
+            audioState.queue = queue;
+            audioState.index = startIndex;
+            audioState.isPlaying = true;
+            audioState.isPaused = false;
+            updateAudioButtonsUI();
+            speakNextInQueue(audioState.sessionId);
+        }
+
+        function speakNextInQueue(sessionId) {
+            if (sessionId !== audioState.sessionId || !audioState.isPlaying) return;
+
+            if (audioState.index >= audioState.queue.length) {
+                clearReadingHighlight();
+                // Kiểm tra tự động chuyển sang trang/chương tiếp theo
+                if (state.autoAdvance) {
+                    const moved = nextUnit(true);
+                    if (moved) {
+                        const nextQueue = buildAudioQueueForCurrentView();
+                        if (nextQueue.length > 0) {
+                            audioState.queue = nextQueue;
+                            audioState.index = 0;
+                            speakNextInQueue(sessionId);
+                            return;
+                        }
+                    }
+                }
+                audioState.isPlaying = false;
+                audioState.isPaused = false;
+                updateAudioButtonsUI();
+                return;
+            }
+
+            const item = audioState.queue[audioState.index];
+            highlightParagraph(item.paraIdx);
+
+            const utter = new SpeechSynthesisUtterance(item.text);
+            utter.lang = state.readAccent;
+            utter.rate = state.readRate;
+            const voice = getPreferredEnglishVoice();
+            if (voice) utter.voice = voice;
+
+            utter.onend = () => {
+                if (sessionId !== audioState.sessionId || !audioState.isPlaying) return;
+                audioState.index++;
+                speakNextInQueue(sessionId);
+            };
+
+            utter.onerror = (e) => {
+                if (sessionId !== audioState.sessionId) return;
+                if (e.error === 'interrupted' || e.error === 'canceled') return;
+                audioState.index++;
+                speakNextInQueue(sessionId);
+            };
+
+            window.speechSynthesis.speak(utter);
+        }
+
+        function pauseAudio() {
+            audioState.sessionId++;
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            audioState.isPlaying = false;
+            audioState.isPaused = true;
+            updateAudioButtonsUI();
+        }
+
+        function resumeAudio() {
+            if (!audioState.queue.length) {
+                playFromParagraph(0);
+                return;
+            }
+            audioState.sessionId++;
+            audioState.isPlaying = true;
+            audioState.isPaused = false;
+            updateAudioButtonsUI();
+            speakNextInQueue(audioState.sessionId);
+        }
+
+        function stopAudio(showNotify = false) {
+            audioState.sessionId++;
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            audioState.isPlaying = false;
+            audioState.isPaused = false;
+            audioState.queue = [];
+            audioState.index = 0;
+            clearReadingHighlight();
+            updateAudioButtonsUI();
+            if (showNotify) showToast('Đã dừng đọc');
+        }
+
+        function highlightParagraph(paraIdx) {
+            clearReadingHighlight();
+            const block = document.querySelector(`.para-block[data-para-idx="${paraIdx}"]`);
+            if (block) {
+                block.classList.add('reading-active');
+                block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function clearReadingHighlight() {
+            document.querySelectorAll('.para-block.reading-active').forEach(el => {
+                el.classList.remove('reading-active');
+            });
+        }
+
+        function updateAudioButtonsUI() {
+            const icon = document.getElementById('audioPlayIcon');
+            const label = document.getElementById('audioPlayLabel');
+            const stopBtn = document.getElementById('audioStopBtn');
+            const autoLabel = document.getElementById('autoAdvanceLabel');
+            const isChapter = state.readMode === 'chapter';
+
+            if (autoLabel) {
+                autoLabel.textContent = isChapter ? 'Tự sang chương tiếp' : 'Tự sang trang tiếp';
+            }
+
+            if (audioState.isPlaying) {
+                icon.textContent = '⏸';
+                label.textContent = 'Tạm dừng';
+                stopBtn.classList.remove('hidden');
+            } else if (audioState.isPaused) {
+                icon.textContent = '▶';
+                label.textContent = 'Tiếp tục đọc';
+                stopBtn.classList.remove('hidden');
+            } else {
+                icon.textContent = '🔊';
+                label.textContent = isChapter ? 'Đọc chương này' : 'Đọc trang này';
+                stopBtn.classList.add('hidden');
+            }
+        }
+
+        function setReadRate(rate) {
+            state.readRate = rate;
+            localStorage.setItem('mr_readRate', rate);
+            applyAudioControlsUI();
+            if (audioState.isPlaying) {
+                // Áp dụng ngay tốc độ mới từ câu đang đọc
+                pauseAudio();
+                resumeAudio();
+            }
+        }
+
+        function setReadAccent(accent) {
+            state.readAccent = accent;
+            localStorage.setItem('mr_readAccent', accent);
+            applyAudioControlsUI();
+            if (audioState.isPlaying) {
+                pauseAudio();
+                resumeAudio();
+            }
+        }
+
+        function setAutoAdvance(enabled) {
+            state.autoAdvance = enabled;
+            localStorage.setItem('mr_autoAdvance', String(enabled));
+        }
+
+        function applyAudioControlsUI() {
+            document.querySelectorAll('.rate-btn').forEach(btn => {
+                const isActive = parseFloat(btn.getAttribute('data-rate-btn')) === state.readRate;
+                btn.classList.toggle('bg-amber-500', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('text-muted', !isActive);
+            });
+            document.querySelectorAll('.accent-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-accent-btn') === state.readAccent;
+                btn.classList.toggle('bg-amber-500', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('text-muted', !isActive);
+            });
+            const cb = document.getElementById('autoAdvanceCheckbox');
+            if (cb) cb.checked = state.autoAdvance;
         }
 
         // ==================== WORD TAP & LONG-PRESS HANDLING ====================
@@ -805,6 +1406,8 @@
         }
 
         function triggerWordLookup(el) {
+            if (audioState.isPlaying) pauseAudio();
+
             if (state.activeWordEl) {
                 state.activeWordEl.classList.remove('active-word');
             }
@@ -875,6 +1478,7 @@
 
         function lookupSelectedPhrase() {
             if (!state.selectedPhraseText) return;
+            if (audioState.isPlaying) pauseAudio();
             const phrase = state.selectedPhraseText;
             const context = state.selectedPhraseContext;
             window.getSelection().removeAllRanges();
@@ -882,7 +1486,7 @@
             openLookupPopup(phrase, true, context);
         }
 
-        // ==================== FREE ONLINE DICTIONARY & TRANSLATOR (WORKS ON GITHUB PAGES) ====================
+        // ==================== FREE ONLINE DICTIONARY & TRANSLATOR ====================
         async function openLookupPopup(term, isPhrase, contextSentence) {
             state.currentLookup = {
                 term: term,
@@ -924,7 +1528,6 @@
             const trimmed = text.trim();
             if (!trimmed) return '';
 
-            // Nguồn 1: Google Translate công khai (nhanh và sát nghĩa)
             try {
                 const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(trimmed)}`;
                 const res = await fetch(url);
@@ -935,7 +1538,6 @@
                 }
             } catch (e) {}
 
-            // Nguồn 2 dự phòng: MyMemory API
             try {
                 const fallbackUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed.slice(0, 450))}&langpair=en|vi`;
                 const res = await fetch(fallbackUrl);
@@ -978,7 +1580,6 @@
             };
 
             let result = await tryLookup(clean);
-            // Nếu từ đang ở dạng số nhiều / quá khứ / V-ing, thử tìm dạng gốc
             if (!result && clean.length > 4) {
                 const stems = [];
                 if (clean.endsWith('ies')) stems.push(clean.slice(0, -3) + 'y');
@@ -1071,22 +1672,24 @@
                 state.activeWordEl.classList.remove('active-word');
                 state.activeWordEl = null;
             }
-            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            if (window.speechSynthesis && !audioState.isPlaying) {
+                window.speechSynthesis.cancel();
+            }
         }
 
-        // ==================== AUDIO PRONUNCIATION (WEB SPEECH API) ====================
+        // ==================== SINGLE WORD AUDIO PRONUNCIATION ====================
         function speakText(text, rate = 1.0) {
             if (!('speechSynthesis' in window)) {
                 showToast('Trình duyệt không hỗ trợ đọc phát âm.');
                 return;
             }
+            if (audioState.isPlaying) pauseAudio();
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'en-US';
+            utterance.lang = state.readAccent;
             utterance.rate = rate;
-            const voices = window.speechSynthesis.getVoices();
-            const enVoice = voices.find(v => v.lang.startsWith('en-US')) || voices.find(v => v.lang.startsWith('en'));
-            if (enVoice) utterance.voice = enVoice;
+            const voice = getPreferredEnglishVoice();
+            if (voice) utterance.voice = voice;
             window.speechSynthesis.speak(utterance);
         }
 
@@ -1205,7 +1808,7 @@
             }
         }
 
-        // ==================== LOCAL FILE UPLOAD & PARSING ====================
+        // ==================== LOCAL FILE UPLOAD & CHAPTER PARSING ====================
         function openLibraryModal() {
             document.getElementById('unsupportedFileNotice').classList.add('hidden');
             document.getElementById('libraryModal').classList.remove('hidden');
@@ -1229,38 +1832,35 @@
                 return;
             }
 
+            stopAudio(false);
             closeLibraryModal();
             showBookLoading(true, `Đang mở tệp "${fileName}"...`);
 
             try {
-                let pages = [];
+                let chapters = [];
                 if (ext === 'txt') {
                     const text = await readFileAsText(file);
-                    pages = paginateParagraphs(splitTextToParagraphs(text));
+                    chapters = detectChaptersFromParagraphs(splitTextToParagraphs(text));
                 } else if (ext === 'pdf') {
-                    pages = await parsePdfFile(file);
+                    const paras = await parsePdfToParagraphs(file);
+                    chapters = detectChaptersFromParagraphs(paras);
                 } else if (ext === 'docx') {
-                    pages = await parseDocxFile(file);
+                    const paras = await parseDocxToParagraphs(file);
+                    chapters = detectChaptersFromParagraphs(paras);
                 } else if (ext === 'epub') {
-                    pages = await parseEpubFile(file);
+                    chapters = await parseEpubToChapters(file);
                 } else {
                     throw new Error('Định dạng tệp chưa được hỗ trợ.');
                 }
 
-                if (!pages.length || pages.every(p => p.length === 0)) {
-                    throw new Error('Không tìm thấy nội dung chữ trong tệp này (có thể đây là tệp PDF dạng ảnh scan).');
-                }
+                const cleanTitle = fileName.replace(/\.[^/.]+$/, "");
+                const bookId = `file_${cleanTitle}_${file.size}`;
+                state.book = buildBookData(bookId, cleanTitle, `Tệp ${ext.toUpperCase()}`, chapters);
+                restoreBookProgress();
 
-                state.book = {
-                    title: fileName.replace(/\.[^/.]+$/, ""),
-                    subtitle: `Tệp ${ext.toUpperCase()} • ${pages.length} trang`,
-                    source: `Tệp ${ext.toUpperCase()}`,
-                    pages: pages
-                };
-                state.currentPage = 0;
                 showBookLoading(false);
-                renderCurrentPage();
-                showToast(`Đã mở thành công: ${state.book.title}`);
+                renderCurrentView();
+                showToast(`Đã mở: ${cleanTitle} (${state.book.chapters.length} chương, ${state.book.pages.length} trang)`);
             } catch (err) {
                 showBookLoading(false);
                 showToast(err.message || 'Có lỗi khi đọc tệp sách.');
@@ -1290,7 +1890,7 @@
                 .filter(p => p.length > 0);
         }
 
-        function paginateParagraphs(paragraphs, wordsPerPage = 220) {
+        function paginateParagraphs(paragraphs, wordsPerPage = 210) {
             const pages = [];
             let currentPage = [];
             let wordCount = 0;
@@ -1310,10 +1910,10 @@
             return pages;
         }
 
-        async function parsePdfFile(file) {
+        async function parsePdfToParagraphs(file) {
             const arrayBuffer = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-            const pages = [];
+            const allParas = [];
 
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
@@ -1321,7 +1921,6 @@
 
                 let lastY = null;
                 let currentPara = '';
-                const pageParas = [];
 
                 for (const item of textContent.items) {
                     const str = item.str;
@@ -1329,30 +1928,32 @@
                     const y = item.transform[5];
 
                     if (lastY !== null && Math.abs(y - lastY) > 18) {
-                        if (currentPara.trim()) pageParas.push(currentPara.trim());
+                        if (currentPara.trim()) allParas.push(currentPara.trim());
                         currentPara = str;
                     } else {
                         currentPara += (currentPara && !currentPara.endsWith(' ') ? ' ' : '') + str;
                     }
                     lastY = y;
                 }
-                if (currentPara.trim()) pageParas.push(currentPara.trim());
-                if (pageParas.length > 0) pages.push(pageParas);
+                if (currentPara.trim()) allParas.push(currentPara.trim());
             }
-            return pages;
+
+            if (allParas.length === 0) {
+                throw new Error('Không tìm thấy chữ trong tệp PDF (có thể đây là bản PDF dạng ảnh chụp).');
+            }
+            return allParas;
         }
 
-        async function parseDocxFile(file) {
+        async function parseDocxToParagraphs(file) {
             const arrayBuffer = await file.arrayBuffer();
             const result = await mammoth.extractRawText({ arrayBuffer });
-            const paragraphs = splitTextToParagraphs(result.value);
-            return paginateParagraphs(paragraphs);
+            return splitTextToParagraphs(result.value);
         }
 
-        async function parseEpubFile(file) {
+        async function parseEpubToChapters(file) {
             const zip = await JSZip.loadAsync(file);
             const containerXml = await zip.file('META-INF/container.xml')?.async('string');
-            if (!containerXml) throw new Error('Tệp EPUB không hợp lệ.');
+            if (!containerXml) throw new Error('Tệp EPUB không hợp lệ hoặc có khóa bản quyền DRM.');
 
             const parser = new DOMParser();
             const containerDoc = parser.parseFromString(containerXml, 'application/xml');
@@ -1372,7 +1973,7 @@
                 .map(ref => manifest[ref.getAttribute('idref')])
                 .filter(Boolean);
 
-            const allParagraphs = [];
+            const chapters = [];
             for (const href of spineItems) {
                 const cleanHref = decodeURIComponent(href.split('#')[0]);
                 const chapterFile = zip.file(opfDir + cleanHref) || zip.file(cleanHref);
@@ -1380,14 +1981,35 @@
 
                 const htmlStr = await chapterFile.async('string');
                 const doc = parser.parseFromString(htmlStr, 'text/html');
-                const elements = doc.querySelectorAll('h1, h2, h3, p');
-                elements.forEach(el => {
+
+                const headingEl = doc.querySelector('h1, h2, h3');
+                const headingText = headingEl ? headingEl.textContent.replace(/\s+/g, ' ').trim() : '';
+
+                const paras = [];
+                doc.querySelectorAll('p').forEach(el => {
                     const txt = el.textContent.replace(/\s+/g, ' ').trim();
-                    if (txt.length > 1) allParagraphs.push(txt);
+                    if (txt.length > 1) paras.push(txt);
                 });
+
+                // Nếu chương chỉ có div/span mà không có thẻ p
+                if (paras.length === 0) {
+                    const fallback = (doc.body?.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (fallback.length > 30) paras.push(fallback);
+                }
+
+                const totalChars = paras.reduce((sum, p) => sum + p.length, 0);
+                if (totalChars >= 25) {
+                    chapters.push({
+                        title: (headingText && headingText.length <= 90) ? headingText : `Chương ${chapters.length + 1}`,
+                        paragraphs: paras
+                    });
+                }
             }
 
-            return paginateParagraphs(allParagraphs);
+            if (chapters.length === 0) {
+                throw new Error('Không trích xuất được nội dung từ tệp EPUB này.');
+            }
+            return chapters;
         }
 
         // ==================== SETTINGS & PREFERENCES ====================
@@ -1442,8 +2064,8 @@
             const tipText = document.getElementById('tipBannerText');
             if (tipText) {
                 tipText.innerHTML = isTap
-                    ? '<strong>Mẹo nhỏ:</strong> Chạm nhẹ vào từ tiếng Anh để xem nghĩa &amp; nghe đọc. Hoặc <strong>bôi đen cả cụm từ / câu</strong> để dịch nhé!'
-                    : '<strong>Mẹo nhỏ:</strong> Nhấn giữ (0.4 giây) vào từ tiếng Anh để xem nghĩa. Hoặc <strong>bôi đen cả cụm từ / câu</strong> để dịch nhé!';
+                    ? '<strong>Mẹo nhỏ:</strong> Chạm nhẹ vào từ để tra nghĩa, bôi đen để dịch câu, hoặc bấm <strong>🔊 Đọc trang / chương</strong> để nghe đọc theo!'
+                    : '<strong>Mẹo nhỏ:</strong> Nhấn giữ (0.4s) vào từ để tra nghĩa, bôi đen để dịch câu, hoặc bấm <strong>🔊 Đọc trang / chương</strong> để nghe đọc theo!';
             }
         }
 
